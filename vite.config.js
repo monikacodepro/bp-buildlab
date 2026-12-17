@@ -1,9 +1,16 @@
-import {mkdirSync} from 'node:fs'
+import {mkdirSync,readFileSync} from 'node:fs'
 import {service} from './server.js'
 mkdirSync('.data',{recursive:true})
 export default {
  server:{cors:false,fs:{deny:['.env','.env.*','*.{crt,pem}','**/.git/**','**/.data/**','**/*.sqlite*']}},
- plugins:[{name:'local-library',configureServer(server){
+ plugins:[{
+  name:'local-builder-template',
+  // Root index.html is the static Pages demo. Vite serves the full app instead.
+  transformIndexHtml:{order:'pre',handler(html,ctx){
+   if(!ctx.filename.replaceAll('\\','/').endsWith('/index.html'))return html
+   return readFileSync(new URL('./builder.template.html',import.meta.url),'utf8')
+  }}
+ },{name:'local-library',configureServer(server){
  const store=service(server.config.mode==='journey'?':memory:':'.data/builds.sqlite')
  server.httpServer?.once('close',store.close)
  server.middlewares.use('/api',async(req,res)=>{

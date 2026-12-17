@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BP BuildLab</title><link rel="stylesheet" href="/src/style.css"></head>
+<body><header><strong>BP</strong> BuildLab <small>RACK CONFIGURATOR</small><button id="undo" aria-label="Undo">↶</button><button id="redo" aria-label="Redo">↷</button><button id="browse">Library</button><button id="reset">↺　Reset build</button></header>
+<main>
+<aside><h2><i>01</i> Rack setup</h2>
+<h3>Base rack</h3><div id="presets"></div><div id="localPresets"></div>
+<h3>Dimensions</h3><div id="units"></div><div id="fields"></div>
+<h3>Uprights</h3><div id="posts"></div>
+<p id="source"></p><div id="storage"><button id="save">Save locally</button><button id="restore">Reopen</button></div><span id="notice" role="status"></span></aside>
+<section><div id="stage"></div><article><b id="title"></b><div id="size"></div></article>
+<nav><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="front">Front</button><button id="home">↗　3D view</button></nav>
+<footer>Drag to orbit　·　Scroll to zoom　·　Right drag to pan</footer></section>
+<aside><h2><i>02</i> Attachments <em id="count"></em></h2>
+<p>Drag vertically to snap. Heights use the floor as zero. Stack Z starts at the inner face of the back posts and increases toward the front. Stack and pulley models are illustrative.</p><label>Cable preview<select id="route"><option value="front">Front trolleys</option><option value="lat">Lat pulldown</option><option value="row">Low row</option><option value="off">Off</option></select></label><p id="routeNote" role="status"></p><details id="fit"><summary>FitCheck &amp; vertical travel</summary>
+<p>Enter one target mount specification. Blank means unknown. Gap applies between front mounts. Lift moves VTS and both stacks upward together.</p>
+<div id="measure"></div>
+<label>Preview lift<input type="range" min="0" max="100" value="0" id="lift"></label>
+<p id="liftLabel"></p></details>
+<div id="finding" role="status"></div><div id="parts"></div>
+<div class="summary"><h3>Build summary</h3><div id="items"></div><p id="status" role="status"></p>
+<button id="addLocal">Add build to local cart</button><button id="viewLocal">View local cart <em id="basketCount"></em></button><button id="cart">Download parts list</button><center>Shopify offline · Pricing unavailable</center></div></aside>
+</main><dialog id="basket"><button id="closeCart">Close cart</button><h2>Local cart</h2><p>Planning only. This device shares one cart across local accounts. No checkout or inventory connection.</p><div id="basketRows"></div></dialog><dialog id="library">
+<button id="closeLibrary">Close</button><h2 id="libraryTitle">Build library</h2>
+<p>Local server only. Links work on this computer. Public presets are community submissions, not verified designs.</p>
+<label>Import BuildLab JSON<input id="upload" type="file" accept=".json"></label><div id="loginBox"><p>Use a local test account. The first account reviews submissions and support requests.</p>
+<input id="username" placeholder="Username" autocomplete="username"><input type="password" id="password" placeholder="Password (8+ characters)" autocomplete="current-password">
+<button id="login">Sign in</button><button id="register">Register</button></div>
+<div id="signed" hidden><b id="account"></b> <button id="logout">Sign out</button><button id="manage" hidden>Open admin dashboard</button><div id="versionTools">
+<div><input maxlength="80" id="buildName" placeholder="Build name"><button id="newVersion">Save new version</button></div>
+<textarea id="evidence" maxlength="2000" placeholder="Evidence or support question"></textarea>
+<p>Enter a note above before submitting a version. Opening a copy replaces the editor. Save unsaved changes first. Signing out resets the editor and undo history. Device saves and the local cart remain shared.</p></div></div>
+<p id="feedback" role="status"></p><div id="versions"></div></dialog><script>
+if(location.protocol==='file:'){
+ document.body.innerHTML='<div style="max-width:500px;margin:12vh auto;padding:28px;font:16px/1.6 Arial;color:#202623"><h1>BP BuildLab</h1><p>Double-click <b>Start BuildLab.cmd</b> in the project folder to start the app. Keep the terminal open while using the builder.</p><a href="http://localhost:5173/">Open running builder</a></div>'
+}
+</script><script type="module" src="/src/entry.js"></script></body></html>
+
+
+
+
+
+
+
+
+
+
+

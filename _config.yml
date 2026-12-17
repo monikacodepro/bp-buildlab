@@ -1,0 +1,12 @@
+# Publish only the self-contained demo from the repository root with Jekyll.
+exclude:
+  - src
+  - node_modules
+  - dist
+  - demo-output
+  - builder.template.html
+  - "*.js"
+  - "*.cmd"
+  - "*.json"
+  - "*.sqlite*"
+  - ".data"

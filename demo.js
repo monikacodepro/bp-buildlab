@@ -11,7 +11,7 @@ export async function demoPage(){
  })
  const script=(Array.isArray(result)?result[0]:result).output[0].code
  const style=readFileSync('src/style.css','utf8')
- const template=readFileSync('index.html','utf8').split('<dialog id="library">')[0]
+ const template=readFileSync('builder.template.html','utf8').split('<dialog id="library">')[0]
  const page=template.replace('<link rel="stylesheet" href="/src/style.css">',()=>'<style>'+style+'</style>')
  .replace('<button id="browse">Library</button>','')
  .replace('RACK CONFIGURATOR','CLIENT DEMO')
@@ -40,6 +40,11 @@ export function demoServer(page){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const page=await demoPage()
+ if(process.argv.includes('--pages')){
+  writeFileSync('index.html',page)
+  console.log('Generated standalone GitHub Pages index.html')
+  process.exit(0)
+ }
  mkdirSync('demo-output',{recursive:true})
  writeFileSync('demo-output/BP-BuildLab-Demo.html',page)
  console.log('Standalone demo saved')
