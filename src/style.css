@@ -81,3 +81,13 @@ section:has(#guideNote.guiding) nav{bottom:64px}
  #workoutHUD:not([hidden]){grid-template-columns:1fr;gap:2px}
  #exerciseName{display:none}
 }
+
+#bodyPanel{background:#f0f5f6;border-radius:9px;padding:10px;margin-bottom:10px}
+#bodyPanel label{font-size:12px;margin:0 0 6px}
+#bodyPanel label:first-child{font-weight:600}
+#bodyPanel #showBody{width:17px;height:17px;accent-color:#057985}
+#bodyPanel input[type=number]{width:85px;padding:5px}
+#bodyFindings{color:#12634e;font-size:12px;line-height:1.45}
+#bodyFindings .problem{color:#a7351a}
+#bodyFindings button{display:block;width:100%;margin:4px 0;background:white;border-color:#d19073;color:#962e1e}
+#bodyPanel .bodyHint{color:#55646b;font-size:11px;line-height:1.4;margin-top:6px}

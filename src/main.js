@@ -1,3 +1,4 @@
+import {bodyPose,checkBody,sampleBody} from './mannequin.js'
 import {collisions,nearestPosition,positions,closest,sides} from './collision.js'
 import {exercisePlan,exerciseFrame,stroke} from './exercise.js'
 import {workouts,setupWorkout} from './workouts.js'
@@ -78,7 +79,7 @@ function step(from,to){
  restoring=true
  render()
  restoring=false
- if(workout){exerciseView(workout.angle);poseRep(0)}
+ if(workout)exerciseView(workout.angle)
  else view('home')
 }
 el('undo').onclick=()=>step(past,future)
@@ -255,7 +256,7 @@ el('diameter').onchange=e=>{
 function paintBuild(m,preview,progress=0,exercise=null){
  cablePanel(preview,progress,!!exercise)
  const inches=v=>v/inch
- draw([inches(b.h),inches(b.width+2*b.s),inches(b.front+(b.posts===6?b.rear+3*b.s:b.posts===4?2*b.s:0)),inches(b.s),inches(b.pitch),b.posts,inches(b.rear)],Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths,{exercise,trail:exercise&&workout?{vertical:b.route==='lat',distance:inches(Math.min(requested,plan.max))}:null,cableDiameter:preview.diameter,guide:!exercise&&!progress&&focusId!=null?guide:null,hits:!exercise&&el('highlight').checked?conflicts:[],swing:(b.swing||0)*progress,plate:inches(b.plate||0),thickness:inches(b.thickness||0)})
+ draw([inches(b.h),inches(b.width+2*b.s),inches(b.front+(b.posts===6?b.rear+3*b.s:b.posts===4?2*b.s:0)),inches(b.s),inches(b.pitch),b.posts,inches(b.rear)],Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths,{exercise,trail:exercise&&workout?{mode:b.route,vertical:b.route==='lat',distance:inches(Math.min(requested,plan.max))}:null,cableDiameter:preview.diameter,guide:!exercise&&!progress&&focusId!=null?guide:null,hits:!exercise&&el('highlight').checked?conflicts:[],swing:(b.swing||0)*progress,plate:inches(b.plate||0),thickness:inches(b.thickness||0)})
 }
 function render(){
  stopRep()
@@ -338,6 +339,8 @@ function render(){
  const baseRoute=routes(b,bounds,0,catalog.rules)
  configureRep(baseRoute)
  paintBuild(m,baseRoute)
+ bodyPanel()
+ if(workout&&focusId==null)poseRep(0)
  el('notice').textContent=''
 }
 el('save').onclick=()=>{localStorage.setItem(key,JSON.stringify(b));el('restore').disabled=false;el('notice').textContent='Saved on this device'}
@@ -348,6 +351,54 @@ for(const id of ['front','home','minus','plus'])el(id).onclick=()=>view(id)
 el('route').onchange=e=>{b.route=e.target.value;render()}
 let plan,requested=mm(24),phase=0,playing=false,repActive=false,lastTick,raf,panelKey
 const play=el('playRep'),scrub=el('scrub'),travel=el('stroke')
+let stature=1750,stance=0
+const heightField=el('humanHeight'),offsetField=el('humanOffset'),showBody=el('showBody')
+function bodyPanel(){
+ el('bodyPanel').hidden=!workout
+ if(!workout)return
+ el('bodyOptions').hidden=!showBody.checked
+ const suffix=unit===1?'mm':'in'
+ el('heightTitle').textContent='User height ('+suffix+')'
+ el('offsetTitle').textContent='Forward offset ('+suffix+')'
+ for(const [field,value,min,max] of [[heightField,stature,1300,2200],[offsetField,stance,-mm(18),mm(18)]]){
+  field.min=fmt(min)
+  field.max=fmt(max)
+  field.value=fmt(value)
+ }
+ if(!showBody.checked)return
+ const panel=el('bodyFindings')
+ panel.replaceChildren()
+ const range=Math.min(requested,plan.max)
+ const {reach,clearance}=sampleBody(b,plan,workout,range,stature,stance,bounds,catalog.rules)
+ const dist=n=>Number((n/unit).toFixed(unit===1?0:2))+' '+suffix
+ function row(text,problem,t){
+  const line=document.createElement('div')
+  line.textContent=text
+  panel.append(line)
+  if(!problem)return
+  line.className='problem'
+  const inspect=document.createElement('button')
+  inspect.textContent='Inspect at '+Math.round(100*t)+'% travel'
+  inspect.onclick=()=>{
+   scrub.value=Math.round(t*1000)
+   scrub.oninput()
+  }
+  panel.append(inspect)
+ }
+ row(reach.miss>1?'Grip out of reach by '+dist(reach.miss):'Both grips within modeled reach',reach.miss>1,reach.t)
+ const warning=clearance.min<=clearance.required
+ const detail=clearance.min<=0?'Possible contact':(warning?'Low clearance · ':'Minimum gap · ')+dist(clearance.min)
+ row(detail+' · '+clearance.pair,warning,clearance.t)
+}
+function updateBody(){
+ if(!workout)return
+ const clamp=(field,old)=>field.value===''?old:Math.max(+field.min,Math.min(+field.max,+field.value))*unit
+ if(this===heightField)stature=clamp(heightField,stature)
+ if(this===offsetField)stance=clamp(offsetField,stance)
+ bodyPanel()
+ poseRep(stroke(phase))
+}
+heightField.onchange=offsetField.onchange=showBody.onchange=updateBody
 function workoutPanel(){
  el('workouts').replaceChildren(...workouts.map(item=>button(item.name,item===workout,()=>applyWorkout(item))))
  el('workoutTools').hidden=!workout
@@ -371,8 +422,7 @@ function applyWorkout(item){
  el('tempo').value=item.seconds
  render()
  exerciseView(item.angle)
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)poseRep(0)
- else previewRep()
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)previewRep()
 }
 function previewRep(){
  pauseRep()
@@ -432,6 +482,10 @@ function poseRep(amount){
   repActive=true
  }
  const frame=exerciseFrame(b,plan,amount*Math.min(requested,plan.max),bounds,catalog.rules)
+ if(workout&&showBody.checked){
+  frame.pose=bodyPose(workout.id,frame,amount,stature,stance)
+  checkBody(b,frame,frame.pose,bounds)
+ }
  moveExercise(frame)
  if(workout){
   el('workoutHUD').hidden=false

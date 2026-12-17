@@ -1,3 +1,5 @@
+import {gripDimensions} from './mannequin.js'
+import {figure} from './figure.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 const stage=document.querySelector('#stage'),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,1800)
@@ -326,7 +328,8 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
   if(!paths.some(run=>run.k===2)||path.k===2){
    const tip=mesh(disc,1.8,2,1.8,...world(path.points.at(-1)),black)
    if(options.exercise){
-    const grip=mesh(disc,1.35,path.trolley==null&&path.k!==2?5:10,1.35,...tip.position,lime)
+    const {length,shift}=gripDimensions(options.trail?.mode??'front',path)
+    const grip=mesh(disc,1.35,length,1.35,...tip.position,lime)
     grip.rotation.z=Math.PI/2
     if(options.trail){
      const axis=options.trail.vertical?new T.Vector3(0,-1,0):new T.Vector3(0,0,1)
@@ -340,9 +343,14 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
     movers.push(frame=>{
      tip.position.fromArray(world(frame.route.paths[index].points.at(-1)))
      grip.position.copy(tip.position)
+     grip.position.x+=shift
     })
    }
   }
+ }
+ if(options.trail){
+  const update=figure(group,f)
+  movers.push(frame=>update(frame.pose))
  }
  controls.update()
  resize()

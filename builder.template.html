@@ -15,6 +15,14 @@
 <h3>Exercise presets</h3>
 <div id="workouts"></div>
 <p id="workoutNote" role="status"></p>
+<div id="bodyPanel" hidden>
+<label>3D mannequin<input id="showBody" type="checkbox" checked></label>
+<div id="bodyOptions">
+<label><span id="heightTitle">Height</span><input id="humanHeight" type="number" step="any"></label>
+<label><span id="offsetTitle">Position</span><input id="humanOffset" type="number" step="any"></label>
+<div id="bodyFindings" role="status"></div>
+<div class="bodyHint">Checks every 5% of handle travel. Orange shows a reach gap. Red marks possible contact or low clearance. Estimates use simplified proportions.</div>
+</div></div>
 <div id="workoutTools" hidden><button id="replay">Preview rep</button><button id="angle">Exercise view</button></div>
 </div>
 <p>Drag a front attachment or choose Show holes. Green marks available mount heights. Orange marks occupied holes. Check cable clearance separately. Heights use the floor as zero. Stack Z starts at the inner face of the back posts and increases toward the front. Stack and pulley models are illustrative.</p><label>Cable routing<select id="route"><option value="front">Front trolleys</option><option value="lat">Lat pulldown</option><option value="row">Low row</option><option value="off">Off</option></select></label><label id="diameterRow"><span id="diameterLabel">Cable diameter</span><input id="diameter" type="number" step="any"></label>

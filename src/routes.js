@@ -6,7 +6,7 @@ import {geometry} from './collision.js'
 const sub=(a,b)=>a.map((v,i)=>v-b[i])
 const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0)
 const clamp=t=>Math.min(1,Math.max(0,t))
-function segmentDistance(a,b,c,d){
+export function segmentDistance(a,b,c,d){
  const u=sub(b,a),v=sub(d,c),w=sub(a,c)
  const uu=dot(u,u),vv=dot(v,v),uv=dot(u,v),uw=dot(u,w),vw=dot(v,w)
  const det=uu*vv-uv*uv
@@ -31,7 +31,7 @@ function intersects(a,b,box,pad){
  }
  return true
 }
-function obstacles(b,models,progress){
+export function obstacles(b,models,progress){
  const {s,h,width,front,rear}=b
  const boxes=geometry(b,progress,progress,models)
  for(const side of [-1,1]){
