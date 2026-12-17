@@ -1,31 +1,28 @@
-import {warnings,parts,radii,mm} from './model.js'
-export function assess(b,rules={}){
- const issues=warnings(b),missing=[],m=b.mounts
- const gap=Math.max(b.gap??0,rules.gap??0)
+import {parts} from './model.js'
+import {collisions,pinIssue} from './collision.js'
+export function assess(b,rules={},hits=collisions(b,rules),unit=1){
+ const issues=[],missing=[],m=b.mounts
+ const format=n=>Number((n/unit).toFixed(2))+(unit===1?' mm':' in')
  if(!Object.keys(m).length)return ['Insufficient information','Select an attachment.']
- if(b.posts!==6&&(3 in m||6 in m))return ['Unsupported configuration','Stack placement requires the six-post preview.']
+ const unsupported=b.posts!==6&&(3 in m||6 in m)
  if(!b.hole||!b.pin||!b.required)missing.push('Enter hole, pin and required post dimensions.')
  if(b.pin&&b.hole&&b.pin>b.hole)issues.push('Pin exceeds hole diameter.')
  else if(b.pin&&b.hole&&b.hole-b.pin+.0001<(rules.clearance??0))issues.push('Hole minus pin diameter below configured minimum.')
  if(b.required&&Math.abs(b.required-b.s)>.001)issues.push('Post size differs from target.')
- for(const ids of [[0,4,5],[0,1,2]])for(const i of ids)for(const j of ids){
- if(i>=j||!(i in m&&j in m))continue
- const distance=Math.abs(m[i]-m[j])-radii[i]-radii[j]
- if(distance>=0&&distance+.001<gap)issues.push(parts[i]+' / '+parts[j]+' below requested gap.')
+ for(const [id,y] of Object.entries(m)){
+  const issue=pinIssue(b,Number(id),y)
+  if(issue)issues.push(parts[id]+' · '+issue)
  }
- if(b.travel){
- for(const i of [0,3,6]){
- if(!(i in m))continue
- const end=m[i]+b.travel+radii[i]
- if(end+gap>b.h-b.s+.001)issues.push(parts[i]+' lift exceeds top clearance.')
- if(i===0)for(const j of [1,2,4,5]){
- if(m[j]>m[i]&&m[j]-radii[j]<end+gap-.001)issues.push('VTS lift reaches '+parts[j]+'.')
+ if(0 in m&&!!b.plate!==!!b.thickness)missing.push('Enter both plate diameter and loaded width.')
+ if(0 in m&&b.thickness>241.3)issues.push('Loaded width exceeds the modeled horn length.')
+ for(const hit of hits){
+  const detail=hit.distance<-.001?'overlap '+format(-hit.distance):'gap '+format(Math.max(0,hit.distance))+' below '+format(Math.max(b.gap||0,rules.gap||0))
+  issues.push(hit.state+' · '+hit.pair+' · '+detail)
  }
- }
- }
+ if(unsupported)return ['Unsupported configuration','Stacks require the six-post layout.',...issues,...missing]
  if(issues.length)return ['Interference',...issues,...missing]
  if(missing.length)return ['Insufficient information',...missing]
- return ['Dimensional fit within modeled scope','Entered dimensions and sampled mount envelopes only.']
+ return ['Dimensional fit within modeled scope','No conflicts in the evaluated envelopes.']
 }
 export function lines(b){
  const counts=new Map()

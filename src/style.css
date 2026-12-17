@@ -17,3 +17,18 @@ header #reset{margin-left:0}dialog{width:min(620px,95vw);border:none;border-radi
 @media(max-width:460px){header{font-size:0}header button{padding:7px}#undo,#redo{font-size:15px}}
 #closeCart{float:right}#basketRows button{min-width:35px}#addLocal,#viewLocal{justify-content:center}#upload{max-width:60%}
 #library [hidden]{display:none}#library:has(.adminTabs){width:min(780px,96vw)}.adminTabs{display:flex;flex-wrap:wrap;border-bottom:1px solid #ddd;padding:10px 0;margin-bottom:14px}.adminTabs button[aria-pressed=true]{background:#20272a;color:#c0f748}#adminPanel input[type=checkbox]{width:20px;height:20px;accent-color:#303a26}#localPresets button{overflow-wrap:anywhere}#adminPanel label{gap:12px}#adminPanel input{max-width:48%}
+
+.highlightToggle{justify-content:flex-start;gap:6px;margin:10px 0}
+.highlightToggle[hidden]{display:none}
+#highlight{width:16px;accent-color:#aa301f}
+#finding{background:#f5f6f7;border-radius:6px}
+#finding[data-alert=true]{background:#fff1ed;color:#8a2716;border-color:#d03f27}
+#finding div{margin:5px 0}
+#finding button{margin:6px 0 0;padding:8px;font-size:12px}
+#parts button.conflict{border-color:#cb3925;background:#fff1ed;box-shadow:none}
+#parts button.conflict:after{content:'!';background:#ba331e;color:white}
+
+#parts button.holes{font-size:12px;color:#14653f;background:#e9f9ef;margin:0 0 14px;justify-content:center;padding:7px}
+#parts button.holes:after{display:none}
+#guideNote.guiding{display:block;background:#162923eb;color:#fff;width:fit-content;max-width:94%;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:8px;bottom:8px;width:max-content;box-sizing:border-box}
+section:has(#guideNote.guiding) nav{bottom:64px}

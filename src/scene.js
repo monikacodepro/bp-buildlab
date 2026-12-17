@@ -73,7 +73,28 @@ function mesh(geo,w,h,d,x,y,z,color){
  return a
 }
 const box=(...args)=>mesh(cube,...args)
-export function draw([h,w,d,s,p,n,rear],m,stacks,paths){
+// Published meshes add a conservative box in the same coordinates as the model.
+export function modelBounds(build){
+ const result=[]
+ for(const [id,frame] of overrides){
+  if(!(id in build.mounts))continue
+  const prior=frame.position.clone(),angle=frame.rotation.y
+  frame.position.set(0,0,0)
+  frame.rotation.y=(id===3?build.stacks[1].angle:id===6?build.stacks[0].angle:0)*Math.PI/180
+  const box=new T.Box3().setFromObject(frame)
+  result.push({id,offset:box.getCenter(new T.Vector3()).multiplyScalar(25.4).toArray(),size:box.getSize(new T.Vector3()).multiplyScalar(25.4).toArray()})
+  frame.position.copy(prior)
+  frame.rotation.y=angle
+  frame.updateMatrixWorld(true)
+ }
+ return result
+}
+const alertGeometry=new T.EdgesGeometry(cube)
+const alertMaterial=new T.LineBasicMaterial({color:0xf33c20,transparent:true,opacity:.86,depthTest:false,depthWrite:false})
+const markerGeo=new T.SphereGeometry(1,12,8)
+const markerMats=[0x00dc69,0xff941e,0xffffff].map(color=>new T.MeshBasicMaterial({color,transparent:true,depthTest:false,depthWrite:false}))
+export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
+ const {hits=[],swing=0,plate,thickness}=options
  for(const child of group.children)if(child.isInstancedMesh)child.dispose()
  part=undefined
  group.clear()
@@ -114,6 +135,22 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths){
  const dots=new T.InstancedMesh(disc,materials.get(black),holes.length)
  holes.forEach((mat,i)=>dots.setMatrixAt(i,mat.scale(new T.Vector3(1,s+.05,1))))
  group.add(dots)
+ const guide=options.guide
+ if(guide){
+  function mark(side,y,type){
+   const point=new T.Mesh(markerGeo,markerMats[type])
+   point.scale.setScalar(Math.min(p*.39,type===2?.8:.64))
+   point.position.set(side*a,y/25.4,f+s/2+.1)
+   point.renderOrder=100+type
+   if(type===0)point.userData.target=y
+   else point.raycast=()=>{}
+   group.add(point)
+  }
+  for(const sign of guide.sides)for(const y of guide.available){
+   mark(sign,y,Math.abs(y/25.4-m[guide.id])<.001?2:0)
+  }
+  for(const hole of guide.holes)mark(hole.side,hole.height,1)
+ }
  if(n>2)for(const y of [3,h-3])box(w-s,3,s,0,y,-b,steel)
  box(w-s,4,2,0,h-3,f,black)
  box(12,1,.2,0,h-3,f+1,lime)
@@ -131,8 +168,10 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths){
  mesh(disc,.65,2.2,.65,x+sign*3,m[iso]+3.5*Math.cos(theta),f+3+3.5*Math.sin(theta),silver).rotation.z=Math.PI/2
  }
  mesh(disc,2,10,2,x,m[iso],f+3,black).rotation.z=Math.PI/2
- box(3,3,21,x,m[iso],f+10.5,steel)
- mesh(disc,6,12,6,x-sign*4,m[iso],f+21,black).rotation.z=Math.PI/2
+ const rad=swing*Math.PI/180
+ const arm=box(3,3,18,x,m[iso]+9*Math.sin(rad),f+3+9*Math.cos(rad),steel)
+ arm.rotation.x=-rad
+ mesh(disc,6,12,6,x-sign*4,m[iso]+18*Math.sin(rad),f+3+18*Math.cos(rad),black).rotation.z=Math.PI/2
  }
  part=pulley
  if(pulley in m){
@@ -167,6 +206,23 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths){
    frame.rotation.y=stack.angle*Math.PI/180
   }else frame.position.set(i===0?0:i<3?a:-a,m[i],f)
   group.add(frame)
+ }
+ if(plate&&thickness&&0 in m){
+  part=0
+  for(const side of [-1,1])mesh(disc,plate,thickness,plate,side*(a+5+thickness/2),m[0],f+3,black).rotation.z=Math.PI/2
+  part=undefined
+ }
+ const shown=new Set()
+ for(const hit of hits)for(const box of hit.boxes){
+  if(shown.has(box))continue
+  shown.add(box)
+  const edges=new T.LineSegments(alertGeometry,alertMaterial)
+  edges.position.fromArray(box.center).multiplyScalar(1/25.4)
+  edges.position.z+=f
+  edges.scale.fromArray(box.half).multiplyScalar(2/25.4)
+  edges.renderOrder=10
+  edges.raycast=()=>{}
+  group.add(edges)
  }
  // Colored centerlines illustrate connectivity, not sheave tangencies.
  function segment(from,to,color){
@@ -206,20 +262,27 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths){
  resize()
 }
 
-export function enableDrag(getHeight,move){
+export function enableDrag(getHeight,move,select,place){
  const canvas=renderer.domElement,ray=new T.Raycaster()
  let drag
  function pick(e){
   const r=canvas.getBoundingClientRect()
   ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera)
-  return ray.intersectObjects(group.children,true)[0]?.object.userData.part
+  const hits=ray.intersectObjects(group.children,true)
+  return hits.find(hit=>hit.object.userData.target!=null)?.object.userData??hits[0]?.object.userData??{}
  }
  canvas.addEventListener('pointerdown',e=>{
   if(e.button!==0||!e.isPrimary||drag)return
-  const i=pick(e)
+  const {part:i,target}=pick(e)
+  if(target!=null){
+   e.stopImmediatePropagation()
+   place(target)
+   return
+  }
   if(i===undefined)return
   const scale=canvas.clientHeight*camera.zoom*Math.max(.25,Math.sin(controls.getPolarAngle()))/(camera.top-camera.bottom)
   drag={i,id:e.pointerId,y:e.clientY,start:getHeight(i),scale}
+  select(i)
   controls.enabled=false
   canvas.setPointerCapture(e.pointerId)
   canvas.style.cursor='grabbing'
@@ -227,7 +290,10 @@ export function enableDrag(getHeight,move){
  },true)
  canvas.addEventListener('pointermove',e=>{
   if(!drag){
-   if(!e.buttons)canvas.style.cursor=pick(e)===undefined?'grab':'ns-resize'
+   if(!e.buttons){
+    const hit=pick(e)
+    canvas.style.cursor=hit.target!=null?'pointer':hit.part===undefined?'grab':'ns-resize'
+   }
    return
   }
   if(e.pointerId===drag.id)move(drag.i,drag.start+(drag.y-e.clientY)/drag.scale)

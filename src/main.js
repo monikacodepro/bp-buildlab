@@ -1,9 +1,12 @@
+import {collisions,nearestPosition,positions,closest,sides} from './collision.js'
+import {modelBounds} from './scene.js'
+let conflicts=[],bounds=[]
 import {catalog} from './admin.js'
 import {assess,lines} from './checks'
 import {library} from './library'
 let clearVersion
 import {routes} from './routes'
-import {inch,mm,presets,parts,defaults,snap,warnings} from './model'
+import {inch,mm,presets,parts,defaults,snap} from './model'
 import {draw,view,enableDrag,loadPublished} from './scene'
 const el=id=>document.getElementById(id)
 const custom='Custom rack',key='bp-foundation-v1'
@@ -18,6 +21,7 @@ function button(label,active,click){
  return node
 }
 function choose(name){
+ focusId=undefined
  clearVersion?.()
  b=defaults(name)
  render()
@@ -74,47 +78,125 @@ function finish(){if(dragging){dragging=false;record()}}
 function fit(){
  const panel=el('measure')
  panel.replaceChildren()
- for(const [k,label,max] of [['hole','Hole diameter',3],['pin','Pin diameter',3],['required','Target post',6],['gap','Min. gap',12],['travel','Lift distance',100]]){
+ for(const [k,label,max] of [['hole','Hole diameter',3],['pin','Pin diameter',3],['required','Target post',6],['gap','Min. gap',12],['pinPitch','Pin spacing',24],['travel','Lift distance',100],['plate','Plate diameter',30],['thickness','Loaded width',15],['swing','Lever swing',90]]){
  const row=document.createElement('label'),input=document.createElement('input')
  input.type='number'
  input.step='any'
  input.min=0
- input.max=fmt(mm(max))
+ input.max=k==='swing'?90:fmt(mm(max))
  input.placeholder='Unknown'
- if(b[k]!=null)input.value=fmt(b[k])
+ if(b[k]!=null)input.value=k==='swing'?b[k]:fmt(b[k])
  input.onchange=()=>{
- if(input.checkValidity())b[k]=input.value===''?null:Number((+input.value*unit).toFixed(3))
+ if(!input.reportValidity())return
+ b[k]=input.value===''?null:Number((+input.value*(k==='swing'?1:unit)).toFixed(3))
  render()
  }
- row.append(label+' ('+(unit===1?'mm':'in')+')',input)
+ row.append(label+' ('+(k==='swing'?'°':unit===1?'mm':'in')+')',input)
  panel.append(row)
  }
- el('finding').textContent=assess(b,catalog.rules).join(' · ')
- el('lift').disabled=!b.travel
+ bounds=modelBounds(b)
+ conflicts=collisions(b,catalog.rules,bounds)
+ const [result,...notes]=assess(b,catalog.rules,conflicts,unit)
+ const panelResult=el('finding')
+ panelResult.replaceChildren()
+ panelResult.dataset.alert=String(conflicts.length>0||result==='Interference')
+ const head=document.createElement('b')
+ head.textContent=result
+ panelResult.append(head)
+ for(const note of notes){
+  const row=document.createElement('div')
+  row.textContent=note
+  panelResult.append(row)
+ }
+ const impacted=new Set(conflicts.flatMap(hit=>hit.ids))
+ for(const i of impacted){
+  if([3,6].includes(i))continue
+  const suggest=button('Find height · '+parts[i],false,()=>{
+   const y=nearestPosition(b,i,catalog.rules,bounds)
+   if(y===undefined){
+    suggest.textContent='No clear height for '+parts[i]
+    suggest.disabled=true
+    return
+   }
+   suggest.textContent='Move '+parts[i]+' to '+fmt(y)+(unit===1?' mm':' in')
+   suggest.onclick=()=>{b.mounts[i]=y;render()}
+  })
+  panelResult.append(suggest)
+ }
+ for(const btn of el('parts').querySelectorAll('button'))btn.classList.toggle('conflict',impacted.has(parts.indexOf(btn.textContent)))
+ const checks=['Static boxes']
+ if(b.travel&&[0,3,6].some(i=>i in b.mounts))checks.push('vertical lift')
+ if(b.swing&&[1,4].some(i=>i in b.mounts))checks.push('lever sweep')
+ if(b.plate&&b.thickness&&0 in b.mounts)checks.push('loaded plates')
+ if(bounds.length)checks.push('GLB bounds')
+ el('lift').disabled=!(b.travel||b.swing)
  el('lift').value=0
- el('liftLabel').textContent='At rest · No lever sweep, plates, cables, structural or safety checks.'
+ el('liftLabel').textContent='At rest'
+ el('status').textContent='Checked: '+checks.join(', ')+'. Approximate envelopes only. Cables, fastener access, structure and safety unverified.'
+ el('highlight').parentElement.hidden=!conflicts.length
 }
 function previewLift(){
- const delta=(b.travel||0)*Number(el('lift').value)/100
+ const progress=Number(el('lift').value)/100
+ const delta=(b.travel||0)*progress
  const mounts={...b.mounts}
  for(const i of [0,3,6])if(i in mounts)mounts[i]+=delta
- el('liftLabel').textContent='Lift +'+fmt(delta)+(unit===1?' mm':' in')+' · illustrative only'
- paintBuild(mounts,routes({...b,mounts}))
+ el('liftLabel').textContent='Lift +'+fmt(delta)+(unit===1?' mm':' in')+' · Swing '+Number(((b.swing||0)*progress).toFixed(1))+'° · Red boxes show full-path conflicts.'
+ if(progress){note.classList.remove('guiding');note.textContent=normalNote}
+ else showNote()
+ paintBuild(mounts,routes({...b,mounts}),progress)
 }
+el('highlight').onchange=previewLift
 el('lift').oninput=previewLift
 el('cart').onclick=()=>{
- const file=new Blob([JSON.stringify({build:b,items:products(b),fit:assess(b,catalog.rules),availability:'Local mappings only · Shopify offline'},null,2)],{type:'application/json'})
+ const file=new Blob([JSON.stringify({build:b,items:products(b),fit:assess(b,catalog.rules,conflicts),conflicts,availability:'Local mappings only · Shopify offline'},null,2)],{type:'application/json'})
  const a=document.createElement('a')
  a.href=URL.createObjectURL(file)
  a.download='BP-BuildLab.json'
  a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-function paintBuild(m,preview){
+let focusId,guide,signature,feedback=''
+const note=el('guideNote'),normalNote=note.textContent
+function guidesFor(i){
+ const mounts={...b.mounts}
+ delete mounts[i]
+ const key=JSON.stringify([i,{...b,mounts},catalog.rules,bounds])
+ if(key!==signature){
+  guide={...positions(b,i,catalog.rules,bounds),sides:sides[i]}
+  signature=key
+ }
+ return guide
+}
+function showNote(){
+ const active=focusId!=null
+ note.classList.toggle('guiding',active||!!feedback)
+ if(!active){note.textContent=feedback||normalNote;return}
+ const count=guide.available.length
+ note.textContent=parts[focusId]+' · '+fmt(b.mounts[focusId])+(unit===1?' mm':' in')+' · '+
+  (feedback||(count?count+' clear heights · Click green to move':'No clear height · Check FitCheck'))
+}
+function placeAt(i,target){
+ feedback=''
+ if(!sides[i].length){focusId=undefined;b.mounts[i]=snap(b,i,target);return}
+ const options=guidesFor(i)
+ const row=Math.round(snap(b,i,target)/b.pitch)
+ const reason=options.blocked.get(row)
+ const y=closest(options.available,target)
+ if(y===undefined){
+  feedback='No clear height. '+(reason||'Check FitCheck.')
+  focusId=i in b.mounts?i:undefined
+  return
+ }
+ focusId=i
+ b.mounts[i]=y
+ if(reason)feedback=reason.replace(/\.$/,'')+' · Snapped to nearest clear height'
+}
+function paintBuild(m,preview,progress=0){
  const inches=v=>v/inch
- draw([inches(b.h),inches(b.width+2*b.s),inches(b.front+(b.posts===6?b.rear+3*b.s:b.posts===4?2*b.s:0)),inches(b.s),inches(b.pitch),b.posts,inches(b.rear)],Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths)
+ draw([inches(b.h),inches(b.width+2*b.s),inches(b.front+(b.posts===6?b.rear+3*b.s:b.posts===4?2*b.s:0)),inches(b.s),inches(b.pitch),b.posts,inches(b.rear)],Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths,{guide:!progress&&focusId!=null?guide:null,hits:el('highlight').checked?conflicts:[],swing:(b.swing||0)*progress,plate:inches(b.plate||0),thickness:inches(b.thickness||0)})
 }
 function render(){
+ if(!(focusId in b.mounts))focusId=undefined
  const spec=presets[b.name],m=b.mounts,u=unit===1?'mm':'in'
  el('title').textContent=b.name
  el('size').textContent=fmt(b.h)+' '+u+' upright · '+fmt(b.width)+' '+u+' inside · '+b.posts+' posts'
@@ -147,11 +229,30 @@ function render(){
  const selected=[]
  for(const i of [0,4,1,5,2,6,3]){
  const active=i in m
- panel.append(button(parts[i],active,()=>{if(active)delete m[i];else m[i]=mm([44,24,60,16,24,60,16][i]);render()}))
+ panel.append(button(parts[i],active,()=>{
+  if(active){delete m[i];focusId=undefined}
+  else{
+   const target=mm([44,24,60,16,24,60,16][i])
+   const candidate={...b,mounts:{...m,[i]:target}}
+   bounds=modelBounds(candidate)
+   placeAt(i,target)
+  }
+  render()
+ }))
  if(!active)continue
  selected.push(parts[i])
  m[i]=snap(b,i,m[i])
- field(panel,'Height ('+u+')',m[i],{min:0,max:b.h},v=>m[i]=v)
+ field(panel,'Height ('+u+')',m[i],{min:0,max:b.h},v=>placeAt(i,v))
+ if(sides[i].length){
+  const showing=i===focusId
+  const toggle=button(showing?'Hide holes':'Show holes',showing,()=>{
+   focusId=showing?undefined:i
+   render()
+  })
+  toggle.classList.add('holes')
+  toggle.setAttribute('aria-label',toggle.textContent+' · '+parts[i])
+  panel.append(toggle)
+ }
  if(i===3||i===6){
  const stack=b.stacks[i===3?1:0]
  field(panel,'Load (lb)',stack.load,spec?.loads??{min:1,max:600},v=>stack.load=v,1)
@@ -162,11 +263,15 @@ function render(){
  }
  el('count').textContent=selected.length
  el('items').textContent=lines(b).map(r=>r.quantity+' × '+r.name).join('\n')
- el('status').textContent=[...warnings(b),'Preliminary geometry only. Product fit and safety unverified.'].join(' ')
+
  const preview=routes(b)
  el('route').value=b.route??'front'
  el('routeNote').textContent=[...preview.notes,preview.paths.length?'Illustrative only · Blue left / orange right. No routing or clearance validation.':''].join(' ')
- fit();record();paintBuild(m,preview)
+ fit();record()
+ if(focusId!=null)guidesFor(focusId)
+ showNote()
+ feedback=''
+ paintBuild(m,preview)
  el('notice').textContent=''
 }
 el('save').onclick=()=>{localStorage.setItem(key,JSON.stringify(b));el('restore').disabled=false;el('notice').textContent='Saved on this device'}
@@ -177,8 +282,18 @@ for(const id of ['front','home','minus','plus'])el(id).onclick=()=>view(id)
 el('route').onchange=e=>{b.route=e.target.value;render()}
 el('reset').click()
 enableDrag(i=>b.mounts[i]/inch,(i,v)=>{
- const y=snap(b,i,mm(v))
- if(i in b.mounts&&y!==b.mounts[i]){b.mounts[i]=y;render()}
+ if(!(i in b.mounts))return
+ const before=b.mounts[i]
+ placeAt(i,mm(v))
+ if(before!==b.mounts[i])render()
+ else {showNote();feedback=''}
+},i=>{
+ focusId=sides[i].length?i:undefined
+ render()
+},target=>{
+ if(focusId==null)return
+ placeAt(focusId,target)
+ render()
 })
 
 
@@ -218,8 +333,8 @@ if(import.meta.env.MODE!=='demo')el('upload').onchange=async e=>{
 
 
 if(import.meta.env.MODE!=='demo'){
- loadPublished().then(()=>paintBuild(b.mounts,routes(b))).catch(()=>{
-  paintBuild(b.mounts,routes(b))
+ loadPublished().then(render).catch(()=>{
+  render()
   el('notice').textContent='Some models could not load. Showing placeholders where needed.'
  })
 }

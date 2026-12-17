@@ -8,14 +8,14 @@
 <p id="source"></p><div id="storage"><button id="save">Save locally</button><button id="restore">Reopen</button></div><span id="notice" role="status"></span></aside>
 <section><div id="stage"></div><article><b id="title"></b><div id="size"></div></article>
 <nav><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="front">Front</button><button id="home">↗　3D view</button></nav>
-<footer>Drag to orbit　·　Scroll to zoom　·　Right drag to pan</footer></section>
+<footer id="guideNote" role="status">Drag to orbit　·　Scroll to zoom　·　Right drag to pan</footer></section>
 <aside><h2><i>02</i> Attachments <em id="count"></em></h2>
-<p>Drag vertically to snap. Heights use the floor as zero. Stack Z starts at the inner face of the back posts and increases toward the front. Stack and pulley models are illustrative.</p><label>Cable preview<select id="route"><option value="front">Front trolleys</option><option value="lat">Lat pulldown</option><option value="row">Low row</option><option value="off">Off</option></select></label><p id="routeNote" role="status"></p><details id="fit"><summary>FitCheck &amp; vertical travel</summary>
-<p>Enter one target mount specification. Blank means unknown. Gap applies between front mounts. Lift moves VTS and both stacks upward together.</p>
+<p>Drag a front attachment or choose Show holes. Green marks available heights, orange marks occupied holes. Heights use the floor as zero. Stack Z starts at the inner face of the back posts and increases toward the front. Stack and pulley models are illustrative.</p><label>Cable preview<select id="route"><option value="front">Front trolleys</option><option value="lat">Lat pulldown</option><option value="row">Low row</option><option value="off">Off</option></select></label><p id="routeNote" role="status"></p><details id="fit"><summary>FitCheck &amp; movement</summary>
+<p>These checks use approximate boxes and may flag close fits. Enter the target mount dimensions. Pin spacing adds a second pin above each front mount. Lift raises VTS and both stacks together. Swing rotates the sample Isolator arms upward. Loaded width is per horn.</p>
 <div id="measure"></div>
-<label>Preview lift<input type="range" min="0" max="100" value="0" id="lift"></label>
+<label>Preview motion<input type="range" min="0" max="100" value="0" id="lift"></label>
 <p id="liftLabel"></p></details>
-<div id="finding" role="status"></div><div id="parts"></div>
+<label class="highlightToggle"><input id="highlight" type="checkbox" checked> Show conflict boxes</label><div id="finding" role="status"></div><div id="parts"></div>
 <div class="summary"><h3>Build summary</h3><div id="items"></div><p id="status" role="status"></p>
 <button id="addLocal">Add build to local cart</button><button id="viewLocal">View local cart <em id="basketCount"></em></button><button id="cart">Download parts list</button><center>Shopify offline · Pricing unavailable</center></div></aside>
 </main><dialog id="basket"><button id="closeCart">Close cart</button><h2>Local cart</h2><p>Planning only. This device shares one cart across local accounts. No checkout or inventory connection.</p><div id="basketRows"></div></dialog><dialog id="library">

@@ -6,6 +6,7 @@ export function valid(b){
  &&num(b.s,50,102)&&num(b.pitch,25,102)&&[2,4,6].includes(b.posts)
  &&[undefined,'off','lat','front','row'].includes(b.route)
  &&b.mounts&&typeof b.mounts==='object'&&!Array.isArray(b.mounts)&&Object.entries(b.mounts).every(([i,y])=>/^[0-6]$/.test(i)&&num(y,0,b.h))
+ &&(b.swing==null||num(b.swing,0,90))
  &&Array.isArray(b.stacks)&&b.stacks.length===2&&b.stacks.every(s=>s&&num(s.x,-2100,2100)&&num(s.z,0,3600)&&[0,90].includes(s.angle)&&num(s.load,1,600))
- &&['hole','pin','required','gap','travel'].every(k=>b[k]==null||num(b[k],0,3100))
+ &&['hole','pin','required','gap','travel','plate','thickness','pinPitch'].every(k=>b[k]==null||num(b[k],0,3100))
 }
