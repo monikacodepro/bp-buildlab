@@ -1,0 +1,62 @@
+import {lines} from './checks.js'
+// Only exact configuration mappings are eligible for a Shopify payload.
+export const variants={}
+export function products(b){
+ return lines(b).map(row=>{
+ const key=[row.name,b.name,b.h,b.width,b.front,b.rear,b.posts,b.s,b.pitch].join('|')
+ const variant=variants[key]
+ return {...row,key,id:variant?.id??null,available:variant?.available===true&&!!variant.id}
+ })
+}
+export function cartItems(rows){
+ if(!rows.length||rows.some(r=>!r.available))return null
+ const totals=new Map()
+ for(const {id,quantity} of rows)totals.set(id,(totals.get(id)||0)+quantity)
+ return [...totals].map(([id,quantity])=>({id,quantity}))
+}
+export function cartUI(read){
+ const el=id=>document.getElementById(id)
+ const key='bp-local-cart-v1'
+ let rows=JSON.parse(localStorage.getItem(key)||'[]')
+ function render(){
+ const panel=el('basketRows')
+ panel.replaceChildren()
+ for(const item of rows){
+ const row=document.createElement('div')
+ row.className='version'
+ const variant=variants[item.key]
+ const label=document.createElement('p')
+ label.textContent=item.name+' · '+(variant?.available&&variant.id?'Local variant '+variant.id:'Unavailable · no active variant')
+ row.append(label)
+ for(const change of [-1,1]){
+ const btn=document.createElement('button')
+ btn.textContent=change===1?'+':'−'
+ btn.setAttribute('aria-label',(change===1?'Increase ':'Decrease ')+item.name)
+ btn.onclick=()=>{
+ item.quantity+=change
+ rows=rows.filter(r=>r.quantity>0)
+ render()
+ }
+ if(change===1)row.append(String(item.quantity)+' ')
+ row.append(btn)
+ }
+ panel.append(row)
+ }
+ if(!rows.length)panel.textContent='Your local cart is empty.'
+ localStorage.setItem(key,JSON.stringify(rows))
+ el('basketCount').textContent=rows.reduce((sum,r)=>sum+r.quantity,0)
+ }
+ el('addLocal').onclick=()=>{
+ for(const item of products(read())){
+ const found=rows.find(r=>r.key===item.key)
+ if(found)found.quantity+=item.quantity
+ else rows.push(item)
+ }
+ render()
+ el('basket').showModal()
+ }
+ el('viewLocal').onclick=()=>{render();el('basket').showModal()}
+ el('closeCart').onclick=()=>el('basket').close()
+ render()
+}
+

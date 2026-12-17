@@ -1,0 +1,42 @@
+.office{background:#f4f5f5;color:#212724;font:14px Arial,sans-serif}
+.office a{text-decoration:none;color:inherit;font-weight:600}
+.office header a{margin-left:auto;color:#c5fa58;font:600 14px Arial;letter-spacing:0}
+#layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100dvh - 68px)}
+#rail{background:#fff;padding:12px 16px;border-right:1px solid #e3e6e4}
+#rail h3{padding-left:12px}
+#rail a{display:flex;justify-content:space-between;padding:13px 12px;border-radius:8px;margin:4px 0;color:#515856}
+#rail a:hover,.office .task:hover{background:#edf1eb}
+#rail a.current{background:#202623;color:white}
+#rail span{font-size:12px;background:#eaf0e8;color:#252926;padding:2px 6px;border-radius:6px}
+#rail .current span{background:#bcf53c}
+#workspace{width:min(100%,1120px);padding:32px 5%;margin:0 auto;overflow-wrap:anywhere}
+#workspace h1{font-size:30px;letter-spacing:-1px;margin:12px 0 24px}
+#identity{float:right;display:flex;align-items:center;gap:12px;color:#606963}
+.office .sheet{display:block;background:white;border:1px solid #e1e4e0;box-shadow:0 2px 3px #001b0e06;border-radius:14px;padding:24px;margin-bottom:16px}
+.office .sheet h2{font-size:18px}
+.office .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.office .metrics a{font-size:13px;color:#555f59;padding:18px}
+.office .metrics a:hover{border-color:#74876b}
+.office .metrics b{display:block;color:#17221a;font-size:32px;margin-top:18px}
+.office .task{display:block;border-top:1px solid #eee;padding:16px 0;margin-top:8px}
+.office button{display:inline-flex;font-size:13px;margin:6px 6px 4px 0;padding:10px 14px}
+.office button.primary{background:#bcf53c;border-color:#a9dc33}
+.office input{width:240px;padding:10px}
+.office textarea{width:100%}
+.office #feedback:not(:empty){position:static;background:#fff7dc;padding:12px;margin:10px 0}
+#layout.locked{display:block}
+.locked #rail{display:none}
+.locked #workspace{max-width:560px}
+.office form label{display:block}
+.office form input{display:block;width:100%;margin:7px 0 16px}
+@media(max-width:800px){
+ #layout{display:block}
+ #rail{display:flex;overflow:auto;gap:6px;padding:6px}
+ #rail h3{display:none}
+ #rail a{white-space:nowrap;gap:8px}
+ #identity{float:none;justify-content:space-between}
+ .office .metrics{grid-template-columns:repeat(2,1fr)}
+ #workspace{padding:12px}
+ .office .sheet{padding:16px}
+ .office header{font-size:19px}
+}

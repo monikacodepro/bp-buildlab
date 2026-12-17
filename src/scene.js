@@ -1,0 +1,221 @@
+import * as T from 'three'
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+const stage=document.querySelector('#stage'),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,1800)
+const renderer=new T.WebGLRenderer({alpha:true,antialias:true})
+renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+renderer.shadowMap.enabled=true
+renderer.shadowMap.type=T.PCFShadowMap
+stage.append(renderer.domElement)
+const controls=new OrbitControls(camera,renderer.domElement)
+controls.maxPolarAngle=Math.PI*.495
+controls.minZoom=.4
+controls.maxZoom=5
+const light=new T.DirectionalLight(0xffffff,3)
+light.position.set(75,170,95)
+light.castShadow=true
+Object.assign(light.shadow.camera,{left:-120,right:120,top:120,bottom:-120,far:400})
+light.shadow.mapSize.set(2048,2048)
+light.shadow.normalBias=.08
+const floor=new T.Mesh(new T.PlaneGeometry(900,900),new T.ShadowMaterial({opacity:.14}))
+floor.rotation.x=-Math.PI/2
+floor.receiveShadow=true
+const grid=new T.GridHelper(700,70,0xbac2ca,0xbac2ca)
+grid.material.transparent=true
+grid.material.opacity=.32
+const group=new T.Group()
+scene.add(group,light,floor,grid,new T.HemisphereLight(0xffffff,0xb2bed1,1.9))
+const paint=()=>renderer.render(scene,camera)
+controls.addEventListener('change',paint)
+let height=90,span=95
+function resize(){
+ const w=stage.clientWidth,h=stage.clientHeight
+ if(!w||!h)return
+ renderer.setSize(w,h)
+ const r=Math.max(span*.69,span*.58*h/w)
+ Object.assign(camera,{left:-r*w/h,right:r*w/h,top:r,bottom:-r})
+ camera.updateProjectionMatrix()
+ paint()
+}
+new ResizeObserver(resize).observe(stage)
+export function view(mode){
+ if(['home','front'].includes(mode)){
+ controls.target.set(0,height*.46,0)
+ camera.position.copy(controls.target).add(mode==='home'?new T.Vector3(200,109,360):new T.Vector3(0,0,400))
+ camera.zoom=1
+ }else camera.zoom=T.MathUtils.clamp(camera.zoom*(mode==='plus'?1.2:1/1.2),.4,5)
+ controls.update()
+ resize()
+}
+const steel=0x30363d,black=0x101317,lime=0xa4d822,silver=0x939da6
+const cube=new T.BoxGeometry(),disc=new T.CylinderGeometry(.5,.5,1,18),materials=new Map()
+let part
+function mesh(geo,w,h,d,x,y,z,color){
+ if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,metalness:.32,roughness:.48}))
+ const a=new T.Mesh(geo,materials.get(color))
+ a.position.set(x,y,z)
+ a.scale.set(w,h,d)
+ a.userData.part=part
+ a.castShadow=true
+ group.add(a)
+ return a
+}
+const box=(...args)=>mesh(cube,...args)
+export function draw([h,w,d,s,p,n,rear],m,stacks,paths){
+ for(const child of group.children)if(child.isInstancedMesh)child.dispose()
+ part=undefined
+ group.clear()
+ camera.position.y+=(h-height)*.46
+ controls.target.y+=(h-height)*.46
+ height=h
+ span=Math.max(h+.33*d,w+.65*d+10)
+ const a=(w-s)/2,b=(d-s)/2,f=n===2?0:b
+ const holes=[]
+ for(const x of [-a,a]){
+ part=undefined
+ box(s,2,d,x,1,0,steel)
+ for(const z of n===2?[0]:n===4?[-b,b]:[-b,-b+rear+s,b]){
+ box(s,h,s,x,h/2,z,steel)
+ box(s+.5,.7,s+.5,x,h,z,black)
+ box(s+2,.5,s+2,x,.3,z,black)
+ for(let y=p;y<h-s-.001;y+=p){
+ holes.push(new T.Matrix4().makeRotationX(Math.PI/2).setPosition(x,y,z))
+ holes.push(new T.Matrix4().makeRotationZ(Math.PI/2).setPosition(x,y,z))
+ }
+ for(const y of [4,h-4]){
+ box(s+.3,5,s+.3,x,y,z,black)
+ for(const dy of [-1.45,1.45])mesh(disc,.8,s+.6,.8,x,y+dy,z,silver).rotation.x=Math.PI/2
+ }
+ }
+ if(n>2)box(s,3,d,x,h-3,0,steel)
+ part=0
+ if(0 in m){
+ box(s+2,12,s+2,x,m[0],f,steel)
+ for(const dy of [-4,4])mesh(disc,2,s+2.5,2,x,m[0]+dy,f+s/2+1,black).rotation.z=Math.PI/2
+ box(s+2.5,4,3,x,m[0],f+3,lime)
+ for(const dy of [-4,4])mesh(disc,1, s+3,1,x,m[0]+dy,f+s/2+1,silver).rotation.z=Math.PI/2
+ mesh(disc,3,2,3,x+Math.sign(x)*4,m[0],f+3,black).rotation.z=Math.PI/2
+ mesh(disc,2,13,2,x+Math.sign(x)*8,m[0],f+3,silver).rotation.z=Math.PI/2
+ }
+ }
+ part=undefined
+ const dots=new T.InstancedMesh(disc,materials.get(black),holes.length)
+ holes.forEach((mat,i)=>dots.setMatrixAt(i,mat.scale(new T.Vector3(1,s+.05,1))))
+ group.add(dots)
+ if(n>2)for(const y of [3,h-3])box(w-s,3,s,0,y,-b,steel)
+ box(w-s,4,2,0,h-3,f,black)
+ box(12,1,.2,0,h-3,f+1,lime)
+ mesh(disc,1.5,w,1.5,0,h-8,f,steel).rotation.z=Math.PI/2
+ part=0
+ if(0 in m)mesh(disc,1.6,w,1.6,0,m[0],f+3,silver).rotation.z=Math.PI/2
+ for(const [k,sign] of [-1,1].entries()){
+ const x=sign*a,iso=k?1:4,pulley=k?2:5,id=k?3:6
+ part=iso
+ if(iso in m){
+ box(s+2,8,s+2,x,m[iso],f,lime)
+ mesh(disc,9,2,9,x+sign*3,m[iso],f+3,steel).rotation.z=Math.PI/2
+ for(let j=0;j<12;j++){
+ const theta=j*Math.PI/6
+ mesh(disc,.65,2.2,.65,x+sign*3,m[iso]+3.5*Math.cos(theta),f+3+3.5*Math.sin(theta),silver).rotation.z=Math.PI/2
+ }
+ mesh(disc,2,10,2,x,m[iso],f+3,black).rotation.z=Math.PI/2
+ box(3,3,21,x,m[iso],f+10.5,steel)
+ mesh(disc,6,12,6,x-sign*4,m[iso],f+21,black).rotation.z=Math.PI/2
+ }
+ part=pulley
+ if(pulley in m){
+ const y=m[pulley]
+ box(s+1,8,s+1,x,y,f,lime)
+ for(const side of [-1,1])box(.5,6,6,x+side*1.4,y,f+4,steel)
+ mesh(disc,5,2,5,x,y,f+5,black).rotation.z=Math.PI/2
+ mesh(disc,1.5,4,1.5,x,y,f+5,silver).rotation.z=Math.PI/2
+ }
+ if(id in m){
+ const stack=stacks[k],cx=stack.x/25.4,z=-b+(n===2?0:s/2)+stack.z/25.4
+ const rot=stack.angle*Math.PI/180
+ part=undefined
+ for(const offset of [-6,6])mesh(disc,.85,h-4,.85,cx+offset*Math.cos(rot),h/2,z-offset*Math.sin(rot),silver)
+ part=id
+ const plates=Math.max(8,Math.round(stack.load/15)),step=24/plates
+ for(let j=0;j<plates;j++){
+ const y=m[id]-12+(j+.5)*step
+ box(18,step*.89,9,cx,y,z,j===plates-1?lime:steel).rotation.y=rot
+ mesh(disc,.6,.35,.6,cx+4.5*Math.sin(rot),y,z+4.5*Math.cos(rot),black).rotation.set(Math.PI/2,rot,0,'YXZ')
+ }
+ }
+ }
+ part=undefined
+ // Colored centerlines illustrate connectivity, not sheave tangencies.
+ function segment(from,to,color){
+ const dir=new T.Vector3(...to).sub(new T.Vector3(...from))
+ if(dir.length()<.001)return
+ const mid=from.map((v,i)=>(v+to[i])/2)
+ const line=mesh(disc,.55,dir.length(),.55,...mid,color)
+ line.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize())
+ line.raycast=()=>{}
+ }
+ function wheel([x,y,z]){
+ mesh(disc,4,1.3,4,x,y,z,black).rotation.z=Math.PI/2
+ mesh(disc,1,2,1,x,y,z,silver).rotation.z=Math.PI/2
+ }
+ for(const {k,stack,trolley,mode,shared} of paths){
+ const side=k?1:-1,color=k?0xff6700:0x008aff
+ const sx=stacks[k].x/25.4,sz=-b+s/2+stacks[k].z/25.4
+ const top=h-2,ox=shared?0:side*3,oz=-b+rear+s+4
+ const points=[[sx,m[stack]+12,sz],[sx,top,sz]]
+ wheel(points[1])
+ if(mode==='front'){
+ const x=side*a,y=m[trolley]
+ points.push([x,top,sz],[x,top,f+5],[x,y+2.5,f+5],[x,y+2.5,f+11])
+ wheel(points[2]);wheel(points[3])
+ }else{
+ points.push([ox,top,oz])
+ if(k===0||!shared)wheel(points[2])
+ if(mode==='row'){
+ points.push([ox,13,oz],[ox,13,oz+8])
+ if(k===0||!shared)wheel(points[3])
+ }else points.push([ox,top-9,oz])
+ }
+ for(let j=1;j<points.length;j++)segment(points[j-1],points[j],shared&&j>2?silver:color)
+ if(!shared||!k)mesh(disc,1.8,2,1.8,...points.at(-1),black)
+ }
+ controls.update()
+ resize()
+}
+
+export function enableDrag(getHeight,move){
+ const canvas=renderer.domElement,ray=new T.Raycaster()
+ let drag
+ function pick(e){
+  const r=canvas.getBoundingClientRect()
+  ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera)
+  return ray.intersectObjects(group.children,false)[0]?.object.userData.part
+ }
+ canvas.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!e.isPrimary||drag)return
+  const i=pick(e)
+  if(i===undefined)return
+  const scale=canvas.clientHeight*camera.zoom*Math.max(.25,Math.sin(controls.getPolarAngle()))/(camera.top-camera.bottom)
+  drag={i,id:e.pointerId,y:e.clientY,start:getHeight(i),scale}
+  controls.enabled=false
+  canvas.setPointerCapture(e.pointerId)
+  canvas.style.cursor='grabbing'
+  e.stopImmediatePropagation()
+ },true)
+ canvas.addEventListener('pointermove',e=>{
+  if(!drag){
+   if(!e.buttons)canvas.style.cursor=pick(e)===undefined?'grab':'ns-resize'
+   return
+  }
+  if(e.pointerId===drag.id)move(drag.i,drag.start+(drag.y-e.clientY)/drag.scale)
+ })
+ function end(e){
+  if(drag?.id!==e.pointerId)return
+  drag=null
+  controls.enabled=true
+  canvas.style.cursor='grab'
+ }
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,end)
+}
+
+
+
