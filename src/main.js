@@ -1,3 +1,4 @@
+import {illustrate,layoutState} from './interface.js'
 import {bodyPose,checkBody,sampleBody} from './mannequin.js'
 import {collisions,nearestPosition,positions,closest,sides} from './collision.js'
 import {exercisePlan,exerciseFrame,stroke} from './exercise.js'
@@ -264,7 +265,7 @@ function render(){
  const spec=presets[b.name],m=b.mounts,u=unit===1?'mm':'in'
  el('title').textContent=b.name
  el('size').textContent=fmt(b.h)+' '+u+' upright · '+fmt(b.width)+' '+u+' inside · '+b.posts+' posts'
- el('presets').replaceChildren(...[...Object.keys(presets),custom].map(n=>button(n,n===b.name,()=>choose(n))))
+ el('presets').replaceChildren(...[...Object.keys(presets),custom].map((n,i)=>illustrate(button(n,n===b.name,()=>choose(n)),i)))
  el('localPresets').replaceChildren(...catalog.presets.map(item=>button('Local · '+item.name,false,()=>{
  clearVersion?.()
  b=structuredClone(item.value)
@@ -293,7 +294,7 @@ function render(){
  const selected=[]
  for(const i of [0,4,1,5,2,6,3]){
  const active=i in m
- panel.append(button(parts[i],active,()=>{
+ panel.append(illustrate(button(parts[i],active,()=>{
   if(active){delete m[i];focusId=undefined}
   else{
    const target=mm([44,24,60,16,24,60,16][i])
@@ -302,7 +303,7 @@ function render(){
    placeAt(i,target)
   }
   render()
- }))
+ }),3+(i>3?i-3:i)))
  if(!active)continue
  selected.push(parts[i])
  m[i]=snap(b,i,m[i])
@@ -326,12 +327,19 @@ function render(){
  }
  }
  el('count').textContent=selected.length
- el('items').textContent=lines(b).map(r=>r.quantity+' × '+r.name).join('\n')
+ const rows=lines(b).map(({name,quantity},index)=>{
+  const row=document.createElement('div'),qty=document.createElement('span')
+  qty.textContent=quantity+' ×'
+  row.append(qty,index===0?b.name+' · '+b.posts+' posts · '+fmt(b.h)+' '+u:name)
+  return row
+ })
+ el('items').replaceChildren(...rows)
 
  el('route').value=b.route??'front'
  if(exerciseBuild!==JSON.stringify(b))workout=undefined
  workoutPanel()
  fit();record()
+ layoutState(selected.length,el('finding').dataset.alert==='true'||el('finding').firstChild.textContent==='Unsupported configuration')
  if(focusId!=null)guidesFor(focusId)
  showNote()
  feedback=''

@@ -23,7 +23,7 @@ floor.rotation.x=-Math.PI/2
 floor.receiveShadow=true
 const grid=new T.GridHelper(700,70,0xbac2ca,0xbac2ca)
 grid.material.transparent=true
-grid.material.opacity=.32
+grid.material.opacity=.19
 const group=new T.Group()
 scene.add(group,light,floor,grid,new T.HemisphereLight(0xffffff,0xb2bed1,1.9))
 const paint=()=>renderer.render(scene,camera)
@@ -33,7 +33,7 @@ function resize(){
  const w=stage.clientWidth,h=stage.clientHeight
  if(!w||!h)return
  renderer.setSize(w,h)
- const r=Math.max(span*.69,span*.58*h/w)
+ const r=Math.max(span*.665,span*.59*h/w)
  Object.assign(camera,{left:-r*w/h,right:r*w/h,top:r,bottom:-r})
  camera.updateProjectionMatrix()
  paint()

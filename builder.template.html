@@ -1,16 +1,33 @@
 <!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BP BuildLab</title><link rel="stylesheet" href="/src/style.css"></head>
-<body><header><strong>BP</strong> BuildLab <small>RACK CONFIGURATOR</small><button id="undo" aria-label="Undo">↶</button><button id="redo" aria-label="Redo">↷</button><button id="browse">Library</button><button id="reset">↺　Reset build</button></header>
+<body><header>
+<div class="brand"><strong>BP</strong>BuildLab</div><small>RACK CONFIGURATOR</small>
+<button id="undo" aria-label="Undo" title="Undo"></button><button id="redo" aria-label="Redo" title="Redo"></button>
+<button id="reset" aria-label="Reset build" title="Reset build"><span>Reset</span></button>
+<button id="browse">Library</button>
+<button id="save" aria-label="Save locally"><span>Save build</span></button>
+</header>
 <main>
-<aside><h2><i>01</i> Rack setup</h2>
-<h3>Base rack</h3><div id="presets"></div><div id="localPresets"></div>
-<h3>Dimensions</h3><div id="units"></div><div id="fields"></div>
-<h3>Uprights</h3><div id="posts"></div>
-<p id="source"></p><div id="storage"><button id="save">Save locally</button><button id="restore">Reopen</button></div><span id="notice" role="status"></span></aside>
 <section><div id="stage"></div><article><b id="title"></b><div id="size"></div></article>
 <div id="workoutHUD" hidden><b id="exerciseName"></b><span id="repPhase"></span><progress id="extension" max="1" value="0" aria-label="Exercise travel"></progress></div>
-<nav><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="front">Front</button><button id="home">↗　3D view</button></nav>
-<footer id="guideNote" role="status">Drag to orbit　·　Scroll to zoom　·　Right drag to pan</footer></section>
-<aside><h2><i>02</i> Attachments <em id="count"></em></h2>
+<button id="expand" aria-label="Full screen" title="Full screen"></button><nav aria-label="Camera controls"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="front">Front</button><button id="home">3D view</button></nav>
+<footer id="guideNote" role="status">Drag to orbit · Scroll to zoom · Right-drag to pan</footer><span id="notice" role="status"></span><button id="warning" hidden></button></section>
+<aside aria-label="Build controls">
+<div id="tabs" role="tablist" aria-label="Configurator">
+<button role="tab" id="rackTab" aria-controls="rackPanel" aria-selected="true">Rack</button>
+<button role="tab" id="partsTab" aria-controls="partsPanel">Parts</button>
+<button role="tab" id="exerciseTab" aria-controls="exercisePanel">Exercises</button>
+<button role="tab" id="reviewTab" aria-controls="reviewPanel">Review</button>
+</div>
+<div role="tabpanel" id="rackPanel" aria-labelledby="rackTab"><h2>Rack setup</h2>
+<h3>Choose a base rack</h3><div id="presets"></div><div id="localPresets"></div>
+<details open class="fold"><summary>Dimensions</summary><div id="units"></div><div id="fields"></div></details>
+<h3>Number of posts</h3><div id="posts"></div>
+<p id="source"></p>
+<button id="restore">Reopen saved build</button></div>
+<div role="tabpanel" id="partsPanel" aria-labelledby="partsTab" hidden><h2>Attachments <em id="count"></em></h2>
+<details class="help"><summary>How to place attachments</summary><p>Drag a front attachment or choose Show holes. Green marks available mount heights. Orange marks occupied holes. Check cable clearance separately. Heights use the floor as zero. Stack Z starts at the inner face of the back posts and increases toward the front. Stack and pulley models are illustrative.</p></details>
+<div id="parts"></div></div>
+<div role="tabpanel" id="exercisePanel" aria-labelledby="exerciseTab" hidden><h2>Exercises</h2>
 <div id="workoutPanel">
 <h3>Exercise presets</h3>
 <div id="workouts"></div>
@@ -25,7 +42,7 @@
 </div></div>
 <div id="workoutTools" hidden><button id="replay">Preview rep</button><button id="angle">Exercise view</button></div>
 </div>
-<p>Drag a front attachment or choose Show holes. Green marks available mount heights. Orange marks occupied holes. Check cable clearance separately. Heights use the floor as zero. Stack Z starts at the inner face of the back posts and increases toward the front. Stack and pulley models are illustrative.</p><label>Cable routing<select id="route"><option value="front">Front trolleys</option><option value="lat">Lat pulldown</option><option value="row">Low row</option><option value="off">Off</option></select></label><label id="diameterRow"><span id="diameterLabel">Cable diameter</span><input id="diameter" type="number" step="any"></label>
+<label>Cable routing<select id="route"><option value="front">Front trolleys</option><option value="lat">Lat pulldown</option><option value="row">Low row</option><option value="off">Off</option></select></label><label id="diameterRow"><span id="diameterLabel">Cable diameter</span><input id="diameter" type="number" step="any"></label>
 <div id="sim">
 <h3>Exercise simulation</h3>
 <label>Drive<select id="drive"><option value="block">Moving pulley</option><option value="direct">Direct pull</option></select></label>
@@ -35,14 +52,17 @@
 <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Handle extension">
 <div id="repInfo"></div><div class="simHint">Illustrative travel ratios. Shared outlets split travel between stacks. Reset to see the saved routing.</div><div id="repWarning" role="status"></div>
 </div>
-<div id="routeNote" role="status"></div><details id="fit"><summary>FitCheck &amp; movement</summary>
+<div id="routeNote" role="status"></div></div>
+<div role="tabpanel" id="reviewPanel" aria-labelledby="reviewTab" hidden><h2>Build review</h2>
+<details id="fit"><summary>FitCheck &amp; movement</summary>
 <p>These checks use approximate boxes and may flag close fits. Enter the target mount dimensions. Pin spacing adds a second pin above each front mount. Lift raises VTS and both stacks together. Swing rotates the sample Isolator arms upward. Loaded width is per horn.</p>
 <div id="measure"></div>
 <label>Preview motion<input type="range" min="0" max="100" value="0" id="lift"></label>
 <p id="liftLabel"></p></details>
-<label class="highlightToggle"><input id="highlight" type="checkbox" checked> Show conflict boxes</label><div id="finding" role="status"></div><div id="parts"></div>
-<div class="summary"><h3>Build summary</h3><div id="items"></div><p id="status" role="status"></p>
-<button id="addLocal">Add build to local cart</button><button id="viewLocal">View local cart <em id="basketCount"></em></button><button id="cart">Download parts list</button><center>Shopify offline · Pricing unavailable</center></div></aside>
+<label class="highlightToggle"><input id="highlight" type="checkbox" checked> Show conflict boxes</label><div id="finding" role="status"></div><div class="summary"><h3>Build summary</h3><div id="items"></div><p id="status" role="status"></p>
+<button id="addLocal">Add build to local cart</button><button id="viewLocal">View local cart <em id="basketCount"></em></button><button id="cart">Download parts list</button><center>Shopify offline · Pricing unavailable</center></div></div>
+<div id="dock"><button id="backStep" aria-label="Previous step"></button><button id="nextStep">Add attachments</button></div>
+</aside>
 </main><dialog id="basket"><button id="closeCart">Close cart</button><h2>Local cart</h2><p>Planning only. This device shares one cart across local accounts. No checkout or inventory connection.</p><div id="basketRows"></div></dialog><dialog id="library">
 <button id="closeLibrary">Close</button><h2 id="libraryTitle">Build library</h2>
 <p>Local server only. Links work on this computer. Public presets are community submissions, not verified designs.</p>
