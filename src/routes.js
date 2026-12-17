@@ -41,7 +41,7 @@ function obstacles(b,models,progress){
  }
  return boxes
 }
-export function routes(b,models=[],progress=0,rules={}){
+export function routes(b,models=[],progress=0,rules={},exercise=null){
  const mode=b.route??'front',paths=[],notes=[],warnings=[]
  const diameter=b.cableDiameter??6
  const gap=Math.max(b.gap||0,rules.gap||0)
@@ -55,15 +55,7 @@ export function routes(b,models=[],progress=0,rules={}){
  result.shared=shared
  const top=b.h+mm(1),outlet=-b.front-b.s+mm(4)
  function add(k,name,points,guides,stack,trolley){
-  const segments=[]
-  let length=0
-  for(let j=1;j<points.length;j++){
-   const a=points[j-1],z=points[j]
-   length+=Math.hypot(...sub(z,a))
-   segments.push({a,z,issues:[]})
-  }
-  paths.push({k,name,points,guides,stack,trolley,segments,length})
-  result.total+=length
+  paths.push({k,name,points,guides,stack,trolley,segments:[],length:0})
  }
  function tail(x){
   return mode==='row'?[[x,mm(13),outlet],[x,mm(13),outlet+mm(8)]]:[[x,top-mm(9),outlet]]
@@ -99,6 +91,34 @@ export function routes(b,models=[],progress=0,rules={}){
   }
   add(2,mode==='row'?'Shared low row':'Shared lat',[[0,top,outlet],...tail(0)],mode==='row'?[0,1]:[0])
  }
+ if(exercise)for(const path of paths){
+  const {points,stack}=path
+  if(stack!=null&&exercise.block){
+   // Two vertical strands straddle a moving sheave. The return end is fixed.
+   const sign=path.k?1:-1,turn=b.stacks[path.k].angle===90
+   const [x,y,z]=points[0],offset=mm(2)*sign
+   const leg=d=>[x+(turn?0:d*offset),y+mm(2),z+(turn?d*offset:0)]
+   const anchor=leg(-1),exit=leg(1)
+   points[1]=[exit[0],top,exit[2]]
+   points.splice(0,1,[anchor[0],top,anchor[2]],anchor,exit)
+   path.guides=path.guides.map(i=>i+2)
+   path.block=leg(0)
+  }
+  if(!shared||path.k===2){
+   const end=points.at(-1)
+   if(mode==='lat')end[1]-=exercise.pull
+   else end[2]+=exercise.pull
+  }
+ }
+ for(const path of paths){
+  const {points,segments}=path
+  for(let j=1;j<points.length;j++){
+   const a=points[j-1],z=points[j]
+   path.length+=Math.hypot(...sub(z,a))
+   segments.push({a,z,issues:[]})
+  }
+  result.total+=path.length
+ }
  const boxes=obstacles(b,models,progress)
  const seen=new Set()
  function flag(path,segment,label){
@@ -110,7 +130,7 @@ export function routes(b,models=[],progress=0,rules={}){
   for(const [j,seg] of path.segments.entries()){
    for(const box of boxes){
     // Only the terminal connection is allowed to touch its own equipment.
-    if(j===0&&box.id===path.stack&&box.label!=='guide rod')continue
+    if(j<=(path.block?2:0)&&box.id===path.stack&&box.label!=='guide rod')continue
     if(path.trolley!=null&&box.id===path.trolley&&j>=path.segments.length-2&&box.label!=='mount')continue
     if(intersects(seg.a,seg.z,box,diameter/2+gap)){
      flag(path,seg,(box.id==null?'':parts[box.id]+' ')+box.label)

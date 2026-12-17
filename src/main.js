@@ -1,5 +1,6 @@
 import {collisions,nearestPosition,positions,closest,sides} from './collision.js'
-import {modelBounds} from './scene.js'
+import {exercisePlan,exerciseFrame,stroke} from './exercise.js'
+import {modelBounds,moveExercise} from './scene.js'
 let conflicts=[],bounds=[],motion=[]
 import {catalog} from './admin.js'
 import {assess,lines} from './checks'
@@ -136,6 +137,7 @@ function fit(){
  el('highlight').parentElement.hidden=!conflicts.length
 }
 function previewLift(){
+ stopRep()
  const progress=Number(el('lift').value)/100
  const delta=(b.travel||0)*progress
  const mounts={...b.mounts}
@@ -191,9 +193,10 @@ function placeAt(i,target){
  b.mounts[i]=y
  if(reason)feedback=reason.replace(/\.$/,'')+' · Snapped to nearest clear height'
 }
-function cablePanel(route,progress){
+function cablePanel(route,progress,exercise=false){
  const box=el('routeNote'),input=el('diameter')
- if(!progress&&focusId!=null&&route.warnings.length){
+ box.setAttribute('aria-live',exercise?'off':'polite')
+ if(!exercise&&!progress&&focusId!=null&&route.warnings.length){
   note.textContent+=' · Cable interference'
  }
  const suffix=unit===1?' mm':' in'
@@ -203,7 +206,7 @@ function cablePanel(route,progress){
  box.hidden=el('diameterRow').hidden=off
  if(off)return
  el('diameterLabel').textContent='Cable diameter ('+suffix.trim()+')'
- input.value=fmt(route.diameter)
+ if(!exercise)input.value=fmt(route.diameter)
  input.min=unit===1?1:0.039
  input.max=unit===1?25.4:1
  function row(text,kind=''){
@@ -221,12 +224,12 @@ function cablePanel(route,progress){
   line.append(value)
  }
  if(!route.paths.length)return
- row('Total path · '+length(route.total)+(progress?' at preview':' at rest'),'routeTotal')
+ row('Total path · '+length(route.total)+(exercise?' · Simulation':progress?' at preview':' at rest'),'routeTotal')
  if(route.warnings.length){
   row('Red segments · Possible interference','problem')
   for(const msg of route.warnings)row(msg,'problem')
  }else row('No interference detected at this position.','clear')
- if(b.travel||b.swing){
+ if(!exercise&&(b.travel||b.swing)){
   row('Motion samples every 5%','routeTotal')
   for(const hit of motion)row(hit.percent+'% · '+hit.issue,'problem')
   if(!motion.length)row('No sampled conflicts on connected runs.','clear')
@@ -238,12 +241,13 @@ el('diameter').onchange=e=>{
  if(input.value&&input.checkValidity())b.cableDiameter=Math.max(1,Number((+input.value*unit).toFixed(3)))
  render()
 }
-function paintBuild(m,preview,progress=0){
- cablePanel(preview,progress)
+function paintBuild(m,preview,progress=0,exercise=null){
+ cablePanel(preview,progress,!!exercise)
  const inches=v=>v/inch
- draw([inches(b.h),inches(b.width+2*b.s),inches(b.front+(b.posts===6?b.rear+3*b.s:b.posts===4?2*b.s:0)),inches(b.s),inches(b.pitch),b.posts,inches(b.rear)],Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths,{cableDiameter:preview.diameter,guide:!progress&&focusId!=null?guide:null,hits:el('highlight').checked?conflicts:[],swing:(b.swing||0)*progress,plate:inches(b.plate||0),thickness:inches(b.thickness||0)})
+ draw([inches(b.h),inches(b.width+2*b.s),inches(b.front+(b.posts===6?b.rear+3*b.s:b.posts===4?2*b.s:0)),inches(b.s),inches(b.pitch),b.posts,inches(b.rear)],Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths,{exercise,cableDiameter:preview.diameter,guide:!exercise&&!progress&&focusId!=null?guide:null,hits:!exercise&&el('highlight').checked?conflicts:[],swing:(b.swing||0)*progress,plate:inches(b.plate||0),thickness:inches(b.thickness||0)})
 }
 function render(){
+ stopRep()
  if(!(focusId in b.mounts))focusId=undefined
  const spec=presets[b.name],m=b.mounts,u=unit===1?'mm':'in'
  el('title').textContent=b.name
@@ -318,7 +322,9 @@ function render(){
  showNote()
  feedback=''
  motion=motionCheck(b,bounds,catalog.rules)
- paintBuild(m,routes(b,bounds,0,catalog.rules))
+ const baseRoute=routes(b,bounds,0,catalog.rules)
+ configureRep(baseRoute)
+ paintBuild(m,baseRoute)
  el('notice').textContent=''
 }
 el('save').onclick=()=>{localStorage.setItem(key,JSON.stringify(b));el('restore').disabled=false;el('notice').textContent='Saved on this device'}
@@ -327,6 +333,88 @@ el('restore').onclick=()=>{clearVersion();b=JSON.parse(localStorage.getItem(key)
 el('reset').onclick=()=>choose(Object.keys(presets)[0])
 for(const id of ['front','home','minus','plus'])el(id).onclick=()=>view(id)
 el('route').onchange=e=>{b.route=e.target.value;render()}
+let plan,requested=mm(24),phase=0,playing=false,repActive=false,lastTick,raf,panelKey
+const play=el('playRep'),scrub=el('scrub'),travel=el('stroke')
+function pauseRep(){
+ cancelAnimationFrame(raf)
+ playing=false
+ lastTick=undefined
+ play.textContent='Play'
+}
+function stopRep(){
+ pauseRep()
+ phase=0
+ scrub.value=0
+ repActive=false
+ panelKey=undefined
+ el('repWarning').textContent=''
+ if(plan)readout(0,0)
+}
+function readout(pull,rise){
+ const suffix=unit===1?' mm':' in'
+ const dist=v=>Number((v/unit).toFixed(1))+suffix
+ el('repInfo').textContent='Pull '+dist(pull)+' · Stack +'+dist(rise)+' · '+plan.ratio+' to 1'
+}
+function configureRep(route){
+ plan=exercisePlan(b,route,el('drive').value==='block')
+ const disabled=plan.max<1
+ el('travelUnit').textContent='Handle travel ('+(unit===1?'mm':'in')+')'
+ travel.min=unit===1?1:.04
+ travel.max=fmt(plan.max)
+ travel.value=fmt(Math.min(requested,plan.max))
+ for(const control of [travel,play,scrub,el('resetRep')])control.disabled=disabled
+ readout(0,0)
+ if(disabled)el('repWarning').textContent=plan.stacks.length?'Lower the stack for more travel.':'Connect a stack and choose a cable route.'
+ else if(requested>plan.max)el('repWarning').textContent='Travel limited by available clearance.'
+}
+function poseRep(amount){
+ if(!repActive){
+  el('lift').value=0
+  el('liftLabel').textContent='At rest'
+  note.classList.remove('guiding')
+  note.textContent=normalNote
+  const start=exerciseFrame(b,plan,0,bounds,catalog.rules)
+  paintBuild(b.mounts,start.route,0,plan)
+  repActive=true
+ }
+ const frame=exerciseFrame(b,plan,amount*Math.min(requested,plan.max),bounds,catalog.rules)
+ moveExercise(frame)
+ const key=frame.route.warnings.join('|')+'/'+(frame.route.shared?Math.round(frame.pull/unit*100):0)
+ if(key!==panelKey){
+  cablePanel(frame.route,0,true)
+  panelKey=key
+ }
+ scrub.value=Math.round(amount*1000)
+ readout(frame.pull,frame.rise)
+ const warning=frame.issues.length?'Possible interference · '+frame.issues.join(' · '):''
+ if(el('repWarning').textContent!==warning)el('repWarning').textContent=warning
+}
+function tick(now){
+ if(!playing)return
+ if(lastTick!=null)phase=(phase+Math.min(now-lastTick,150)/(1000*Number(el('tempo').value)))%1
+ lastTick=now
+ poseRep(stroke(phase))
+ raf=requestAnimationFrame(tick)
+}
+play.onclick=()=>{
+ if(playing)return pauseRep()
+ playing=true
+ play.textContent='Pause'
+ raf=requestAnimationFrame(tick)
+}
+scrub.oninput=()=>{
+ pauseRep()
+ const amount=Number(scrub.value)/1000
+ phase=Math.acos(1-2*amount)/(2*Math.PI)
+ poseRep(amount)
+}
+el('resetRep').onclick=()=>render()
+el('drive').onchange=()=>render()
+travel.onchange=()=>{
+ if(travel.value&&Number(travel.value)>0)requested=Math.max(1,Number(travel.value)*unit)
+ render()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseRep()})
 el('reset').click()
 enableDrag(i=>b.mounts[i]/inch,(i,v)=>{
  if(!(i in b.mounts))return
@@ -380,8 +468,16 @@ if(import.meta.env.MODE!=='demo')el('upload').onchange=async e=>{
 
 
 if(import.meta.env.MODE!=='demo'){
- loadPublished().then(render).catch(()=>{
+ function refreshModels(){
+  const resume=playing,active=repActive,position=phase
   render()
+  if(!active&&!resume||play.disabled)return
+  phase=position
+  poseRep(stroke(phase))
+  if(resume)play.click()
+ }
+ loadPublished().then(refreshModels).catch(()=>{
+  refreshModels()
   el('notice').textContent='Some models could not load. Showing placeholders where needed.'
  })
 }

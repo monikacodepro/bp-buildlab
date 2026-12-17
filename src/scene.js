@@ -94,7 +94,13 @@ const alertMaterial=new T.LineBasicMaterial({color:0xf33c20,transparent:true,opa
 const cableAlert=new T.MeshBasicMaterial({color:0xef163d,transparent:true,depthTest:false,depthWrite:false})
 const markerGeo=new T.SphereGeometry(1,12,8)
 const markerMats=[0x00dc69,0xff941e,0xffffff].map(color=>new T.MeshBasicMaterial({color,transparent:true,depthTest:false,depthWrite:false}))
+let movers=[]
+export function moveExercise(frame){
+ for(const update of movers)update(frame)
+ paint()
+}
 export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
+ movers=[]
  const {hits=[],swing=0,plate,thickness}=options
  for(const child of group.children)if(child.isInstancedMesh)child.dispose()
  part=undefined
@@ -225,8 +231,15 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
   edges.raycast=()=>{}
   group.add(edges)
  }
+ if(options.exercise){
+  for(const obj of group.children){
+   if(!options.exercise.stacks.includes(obj.userData.part))continue
+   const base=obj.position.y
+   movers.push(frame=>{obj.position.y=base+frame.rise/25.4})
+  }
+ }
  // Colored centerlines illustrate connectivity, not sheave tangencies.
- function segment(from,to,color){
+ function segment(from,to,color,run,j){
  const dir=new T.Vector3(...to).sub(new T.Vector3(...from))
  if(dir.length()<.001)return
  const mid=from.map((v,i)=>(v+to[i])/2)
@@ -238,22 +251,82 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
   line.renderOrder=20
  }
  line.raycast=()=>{}
+ if(!options.exercise)return
+ const normal=materials.get(run.color)
+ const tracer=mesh(disc,.78,1.5,.78,...mid,lime)
+ tracer.quaternion.copy(line.quaternion)
+ tracer.raycast=()=>{}
+ movers.push(frame=>{
+  const path=frame.route.paths[run.index],seg=path.segments[j]
+  const start=new T.Vector3(...world(seg.a)),end=new T.Vector3(...world(seg.z))
+  line.position.lerpVectors(start,end,.5)
+  line.scale.y=start.distanceTo(end)
+  line.material=seg.issues.length?cableAlert:normal
+  line.renderOrder=seg.issues.length?20:0
+  const feed=path.k===2?frame.pull:frame.rise*(path.block?2:1)
+  const motion=j===(path.block?2:0)&&path.stack!=null?feed-frame.rise:feed
+  tracer.visible=!(path.block&&j<2)
+  if(line.scale.y>0)tracer.position.lerpVectors(start,end,((motion/25.4+line.scale.y*.33)%line.scale.y)/line.scale.y)
+ })
  }
- function wheel(points,i){
+ function wheel(points,i,run){
  const center=new T.Vector3(...world(points[i]))
  const dir=j=>new T.Vector3(...world(points[j])).sub(center)
  const axis=i?dir(i-1).cross(dir(i+1)).normalize():new T.Vector3(1,0,0)
  if(!axis.lengthSq())axis.set(1,0,0)
  for(const obj of [mesh(disc,4,1.3,4,...center,black),mesh(disc,1,2,1,...center,silver)])obj.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis)
+ if(options.exercise)spin(center,axis,2,run)
+ }
+ function spin(center,axis,radius,run,mobile=false){
+  const dir=new T.Vector3(0,1,0)
+  if(Math.abs(dir.dot(axis))>.95)dir.set(1,0,0)
+  dir.addScaledVector(axis,-dir.dot(axis)).normalize()
+  const ticks=[-1,1].map(side=>{
+   const dot=mesh(disc,.85,1.6,.85,...center,lime)
+   dot.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis)
+   return {dot,side}
+  })
+  movers.push(frame=>{
+   const travel=mobile?frame.rise:run.k===2?frame.pull:frame.rise*(run.block?2:1)
+   const offset=dir.clone().applyAxisAngle(axis,travel/(25.4*radius)).multiplyScalar(radius*.68)
+   for(const {dot,side} of ticks){
+    dot.position.copy(center).addScaledVector(offset,side)
+    if(mobile)dot.position.y+=frame.rise/25.4
+   }
+  })
  }
  const world=point=>point.map((v,i)=>v/25.4+(i===2?f:0))
- for(const path of paths){
+ for(const [index,path] of paths.entries()){
   const color=[0x008aff,0xff6700,0x536177][path.k]
-  for(const idx of path.guides)wheel(path.points,idx)
-  for(const seg of path.segments){
-   segment(world(seg.a),world(seg.z),seg.issues.length?0xe11939:color)
+  for(const idx of path.guides)wheel(path.points,idx,path)
+  for(const [j,seg] of path.segments.entries()){
+   segment(world(seg.a),world(seg.z),options.exercise?color:seg.issues.length?0xe11939:color,{index,color},j)
   }
-  if(!paths.some(run=>run.k===2)||path.k===2)mesh(disc,1.8,2,1.8,...world(path.points.at(-1)),black)
+  if(options.exercise&&path.block){
+   const center=new T.Vector3(...world(path.block))
+   const axis=stacks[path.k].angle===90?new T.Vector3(1,0,0):new T.Vector3(0,0,1)
+   for(const obj of [mesh(disc,4,1.3,4,...center,black),mesh(disc,1,2,1,...center,silver)]){
+    obj.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis)
+    movers.push(frame=>{obj.position.y=center.y+frame.rise/25.4})
+   }
+   spin(center,axis,2,path,true)
+  }
+  if(options.exercise&&path.trolley!=null){
+   const axle=new T.Vector3(...world(path.points.at(-2)))
+   axle.y-=2.5
+   spin(axle,new T.Vector3(-1,0,0),2.5,path)
+  }
+  if(!paths.some(run=>run.k===2)||path.k===2){
+   const tip=mesh(disc,1.8,2,1.8,...world(path.points.at(-1)),black)
+   if(options.exercise){
+    const grip=mesh(disc,1.35,path.trolley==null&&path.k!==2?5:10,1.35,...tip.position,lime)
+    grip.rotation.z=Math.PI/2
+    movers.push(frame=>{
+     tip.position.fromArray(world(frame.route.paths[index].points.at(-1)))
+     grip.position.copy(tip.position)
+    })
+   }
+  }
  }
  controls.update()
  resize()

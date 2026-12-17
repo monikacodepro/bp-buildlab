@@ -45,3 +45,17 @@ section:has(#guideNote.guiding) nav{bottom:64px}
 #routeNote .problem{color:#aa2035;font-weight:bold}
 #routeNote .clear{color:#166742}
 #routeNote .basis{margin-top:5px;color:#526379}
+
+#sim{background:#20272c;color:white;padding:13px;border-radius:10px;margin:6px 0 12px;font-size:12px;line-height:1.5}
+#sim h3{margin:0 0 12px;color:#c3f756}
+#drive{width:138px}
+.simActions{display:flex;gap:7px;margin-top:12px}
+#sim button{flex:1;padding:9px 4px;font-size:12px;color:white;background:#363f45;border:none}
+#sim #playRep{background:#c0f748;color:#152009}
+#sim :disabled{opacity:.55;cursor:default}
+#sim #scrub{width:100%;margin:10px 0 4px;accent-color:#c0f748;padding:0}
+#repInfo{font-variant-numeric:tabular-nums}
+#repWarning{color:#ffbd9c}
+#routeNote .run strong{background:none;transform:none;color:inherit;font:700 12px Arial;letter-spacing:0;padding:0}
+
+.simHint{margin-top:5px;font-size:11px;color:#c1cbd1}
