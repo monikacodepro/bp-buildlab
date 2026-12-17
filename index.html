@@ -28,7 +28,12 @@
 <div><input maxlength="80" id="buildName" placeholder="Build name"><button id="newVersion">Save new version</button></div>
 <textarea id="evidence" maxlength="2000" placeholder="Evidence or support question"></textarea>
 <p>Enter a note above before submitting a version. Opening a copy replaces the editor. Save unsaved changes first. Signing out resets the editor and undo history. Device saves and the local cart remain shared.</p></div></div>
-<p id="feedback" role="status"></p><div id="versions"></div></dialog><script type="module" src="/src/entry.js"></script></body></html>
+<p id="feedback" role="status"></p><div id="versions"></div></dialog><script>
+if(location.protocol==='file:'){
+ document.body.innerHTML='<div style="max-width:500px;margin:12vh auto;padding:28px;font:16px/1.6 Arial;color:#202623"><h1>BP BuildLab</h1><p>Double-click <b>Start BuildLab.cmd</b> in the project folder to start the app. Keep the terminal open while using the builder.</p><a href="http://localhost:5173/">Open running builder</a></div>'
+}
+</script><script type="module" src="/src/entry.js"></script></body></html>
+
 
 
 
