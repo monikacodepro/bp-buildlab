@@ -1,6 +1,7 @@
 import {collisions,nearestPosition,positions,closest,sides} from './collision.js'
 import {exercisePlan,exerciseFrame,stroke} from './exercise.js'
-import {modelBounds,moveExercise} from './scene.js'
+import {workouts,setupWorkout} from './workouts.js'
+import {modelBounds,moveExercise,exerciseView} from './scene.js'
 let conflicts=[],bounds=[],motion=[]
 import {catalog} from './admin.js'
 import {assess,lines} from './checks'
@@ -49,10 +50,11 @@ function field(parent,label,value,options,change,scale=unit){
  row.append(label,input)
  parent.append(row)
 }
+let workout,exerciseBuild,once=false,reps=0
 const past=[],future=[]
 let last,restoring=false,dragging=false
 function record(){
- const current=JSON.stringify(b)
+ const current=JSON.stringify({build:b,id:workout?.id,requested,drive:el('drive').value,tempo:el('tempo').value})
  if(last&&last!==current&&!restoring&&!dragging){
  past.push(last)
  if(past.length>80)past.shift()
@@ -65,10 +67,19 @@ function record(){
 function step(from,to){
  if(!from.length)return
  to.push(last)
- b=JSON.parse(from.pop())
+ const state=JSON.parse(from.pop())
+ b=state.build
+ requested=state.requested
+ el('drive').value=state.drive
+ el('tempo').value=state.tempo
+ workout=workouts.find(item=>item.id===state.id)
+ exerciseBuild=JSON.stringify(b)
+ focusId=undefined
  restoring=true
  render()
  restoring=false
+ if(workout){exerciseView(workout.angle);poseRep(0)}
+ else view('home')
 }
 el('undo').onclick=()=>step(past,future)
 el('redo').onclick=()=>step(future,past)
@@ -244,7 +255,7 @@ el('diameter').onchange=e=>{
 function paintBuild(m,preview,progress=0,exercise=null){
  cablePanel(preview,progress,!!exercise)
  const inches=v=>v/inch
- draw([inches(b.h),inches(b.width+2*b.s),inches(b.front+(b.posts===6?b.rear+3*b.s:b.posts===4?2*b.s:0)),inches(b.s),inches(b.pitch),b.posts,inches(b.rear)],Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths,{exercise,cableDiameter:preview.diameter,guide:!exercise&&!progress&&focusId!=null?guide:null,hits:!exercise&&el('highlight').checked?conflicts:[],swing:(b.swing||0)*progress,plate:inches(b.plate||0),thickness:inches(b.thickness||0)})
+ draw([inches(b.h),inches(b.width+2*b.s),inches(b.front+(b.posts===6?b.rear+3*b.s:b.posts===4?2*b.s:0)),inches(b.s),inches(b.pitch),b.posts,inches(b.rear)],Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths,{exercise,trail:exercise&&workout?{vertical:b.route==='lat',distance:inches(Math.min(requested,plan.max))}:null,cableDiameter:preview.diameter,guide:!exercise&&!progress&&focusId!=null?guide:null,hits:!exercise&&el('highlight').checked?conflicts:[],swing:(b.swing||0)*progress,plate:inches(b.plate||0),thickness:inches(b.thickness||0)})
 }
 function render(){
  stopRep()
@@ -317,6 +328,8 @@ function render(){
  el('items').textContent=lines(b).map(r=>r.quantity+' × '+r.name).join('\n')
 
  el('route').value=b.route??'front'
+ if(exerciseBuild!==JSON.stringify(b))workout=undefined
+ workoutPanel()
  fit();record()
  if(focusId!=null)guidesFor(focusId)
  showNote()
@@ -335,14 +348,55 @@ for(const id of ['front','home','minus','plus'])el(id).onclick=()=>view(id)
 el('route').onchange=e=>{b.route=e.target.value;render()}
 let plan,requested=mm(24),phase=0,playing=false,repActive=false,lastTick,raf,panelKey
 const play=el('playRep'),scrub=el('scrub'),travel=el('stroke')
+function workoutPanel(){
+ el('workouts').replaceChildren(...workouts.map(item=>button(item.name,item===workout,()=>applyWorkout(item))))
+ el('workoutTools').hidden=!workout
+ el('workoutNote').className=''
+ const mount=workout?.height?' Trolleys at '+fmt(b.mounts[2])+(unit===1?' mm.':' in.'):''
+ el('workoutNote').textContent=workout?workout.cue+mount+' Dots show handle travel.':'Select an exercise to set up the rack and preview one rep. Undo restores the previous setup.'
+}
+function applyWorkout(item){
+ const result=setupWorkout(b,item,catalog.rules,modelBounds)
+ if(result.error){
+  el('workoutNote').className='problem'
+  el('workoutNote').textContent=result.error
+  return
+ }
+ b=result.build
+ focusId=undefined
+ workout=item
+ exerciseBuild=JSON.stringify(b)
+ requested=mm(item.travel)
+ el('drive').value=item.block?'block':'direct'
+ el('tempo').value=item.seconds
+ render()
+ exerciseView(item.angle)
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)poseRep(0)
+ else previewRep()
+}
+function previewRep(){
+ pauseRep()
+ phase=0
+ reps=0
+ once=true
+ poseRep(0)
+ play.click()
+}
+el('replay').onclick=()=>playing?pauseRep():once?play.click():previewRep()
+el('angle').onclick=()=>exerciseView(workout.angle)
+el('tempo').onchange=record
 function pauseRep(){
  cancelAnimationFrame(raf)
  playing=false
  lastTick=undefined
  play.textContent='Play'
+ el('replay').textContent=once?'Resume rep':'Preview rep'
 }
 function stopRep(){
+ once=false
  pauseRep()
+ reps=0
+ el('workoutHUD').hidden=true
  phase=0
  scrub.value=0
  repActive=false
@@ -379,6 +433,13 @@ function poseRep(amount){
  }
  const frame=exerciseFrame(b,plan,amount*Math.min(requested,plan.max),bounds,catalog.rules)
  moveExercise(frame)
+ if(workout){
+  el('workoutHUD').hidden=false
+  el('exerciseName').textContent=workout.name+(reps&&!once?' · '+reps+' done':'')
+  const action=amount===0?'Rest':phase<=.5?workout.action:'Return'
+  el('repPhase').textContent=action+' · '+Math.round(amount*100)+'%'
+  el('extension').value=amount
+ }
  const key=frame.route.warnings.join('|')+'/'+(frame.route.shared?Math.round(frame.pull/unit*100):0)
  if(key!==panelKey){
   cablePanel(frame.route,0,true)
@@ -391,7 +452,19 @@ function poseRep(amount){
 }
 function tick(now){
  if(!playing)return
- if(lastTick!=null)phase=(phase+Math.min(now-lastTick,150)/(1000*Number(el('tempo').value)))%1
+ if(lastTick!=null)phase+=Math.min(now-lastTick,150)/(1000*Number(el('tempo').value))
+ if(phase>=1){
+  reps++
+  if(once){
+   phase=0
+   once=false
+   pauseRep()
+   poseRep(0)
+   el('repPhase').textContent='Rep complete'
+   return
+  }
+  phase%=1
+ }
  lastTick=now
  poseRep(stroke(phase))
  raf=requestAnimationFrame(tick)
@@ -400,9 +473,11 @@ play.onclick=()=>{
  if(playing)return pauseRep()
  playing=true
  play.textContent='Pause'
+ el('replay').textContent='Pause'
  raf=requestAnimationFrame(tick)
 }
 scrub.oninput=()=>{
+ once=false
  pauseRep()
  const amount=Number(scrub.value)/1000
  phase=Math.acos(1-2*amount)/(2*Math.PI)
@@ -469,10 +544,12 @@ if(import.meta.env.MODE!=='demo')el('upload').onchange=async e=>{
 
 if(import.meta.env.MODE!=='demo'){
  function refreshModels(){
-  const resume=playing,active=repActive,position=phase
+  const resume=playing,active=repActive,position=phase,single=once,count=reps
   render()
   if(!active&&!resume||play.disabled)return
   phase=position
+  once=single
+  reps=count
   poseRep(stroke(phase))
   if(resume)play.click()
  }

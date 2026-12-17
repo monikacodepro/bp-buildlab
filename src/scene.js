@@ -37,6 +37,13 @@ function resize(){
  paint()
 }
 new ResizeObserver(resize).observe(stage)
+export function exerciseView(angle){
+ controls.target.set(0,height*.46,0)
+ camera.position.copy(controls.target).add(new T.Vector3(...angle))
+ camera.zoom=1
+ controls.update()
+ resize()
+}
 export function view(mode){
  if(['home','front'].includes(mode)){
  controls.target.set(0,height*.46,0)
@@ -321,6 +328,15 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
    if(options.exercise){
     const grip=mesh(disc,1.35,path.trolley==null&&path.k!==2?5:10,1.35,...tip.position,lime)
     grip.rotation.z=Math.PI/2
+    if(options.trail){
+     const axis=options.trail.vertical?new T.Vector3(0,-1,0):new T.Vector3(0,0,1)
+     for(let step=1;step<=12;step++){
+      const point=tip.position.clone().addScaledVector(axis,options.trail.distance*step/12)
+      const dot=mesh(markerGeo,1,1,1,...point,step===12?lime:0x078376)
+      dot.scale.setScalar(step===12?1.15:.42)
+      dot.raycast=()=>{}
+     }
+    }
     movers.push(frame=>{
      tip.position.fromArray(world(frame.route.paths[index].points.at(-1)))
      grip.position.copy(tip.position)

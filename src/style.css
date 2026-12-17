@@ -59,3 +59,25 @@ section:has(#guideNote.guiding) nav{bottom:64px}
 #routeNote .run strong{background:none;transform:none;color:inherit;font:700 12px Arial;letter-spacing:0;padding:0}
 
 .simHint{margin-top:5px;font-size:11px;color:#c1cbd1}
+
+#workoutPanel{border-bottom:1px solid #dce0e2;padding-bottom:12px}
+#workoutPanel h3{margin-top:3px}
+#workouts,#workoutTools:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#workoutPanel button{margin:0;justify-content:center;padding:10px 3px;font-size:12px}
+#workoutPanel button:after{display:none}
+#workouts [aria-pressed=true],#workoutTools #replay{background:#20272c;color:#c0f748;border-color:#20272c;box-shadow:none}
+#workoutNote{margin:9px 0;font-size:12px}
+#workoutNote.problem{color:#ab2c23}
+#workoutHUD:not([hidden]){position:absolute;bottom:5px;left:50%;transform:translateX(-50%);background:#192125ed;color:white;border-radius:10px;width:min(285px,92%);padding:10px 14px;display:grid;grid-template-columns:1fr auto;gap:7px;font-size:12px;pointer-events:none}
+#repPhase{color:#c0f748}
+#extension{grid-column:1/-1;width:100%;height:5px;accent-color:#c0f748}
+#workoutHUD:not([hidden])~footer{display:none}
+@media(max-width:930px){
+ #workoutHUD:not([hidden]){top:5px;bottom:auto;left:auto;right:6px;transform:none;width:44%;padding:5px 8px;font-size:11px;gap:4px}
+ #workoutHUD:not([hidden])~nav{bottom:5px}
+ section:has(#workoutHUD:not([hidden])) article{max-width:50%}
+}
+@media(max-width:520px){
+ #workoutHUD:not([hidden]){grid-template-columns:1fr;gap:2px}
+ #exerciseName{display:none}
+}
