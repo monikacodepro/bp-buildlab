@@ -91,6 +91,7 @@ export function modelBounds(build){
 }
 const alertGeometry=new T.EdgesGeometry(cube)
 const alertMaterial=new T.LineBasicMaterial({color:0xf33c20,transparent:true,opacity:.86,depthTest:false,depthWrite:false})
+const cableAlert=new T.MeshBasicMaterial({color:0xef163d,transparent:true,depthTest:false,depthWrite:false})
 const markerGeo=new T.SphereGeometry(1,12,8)
 const markerMats=[0x00dc69,0xff941e,0xffffff].map(color=>new T.MeshBasicMaterial({color,transparent:true,depthTest:false,depthWrite:false}))
 export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
@@ -229,34 +230,30 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
  const dir=new T.Vector3(...to).sub(new T.Vector3(...from))
  if(dir.length()<.001)return
  const mid=from.map((v,i)=>(v+to[i])/2)
- const line=mesh(disc,.55,dir.length(),.55,...mid,color)
+ const thickness=Math.max(color===0xe11939?1:.45,options.cableDiameter/25.4)
+ const line=mesh(disc,thickness,dir.length(),thickness,...mid,color)
  line.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize())
+ if(color===0xe11939){
+  line.material=cableAlert
+  line.renderOrder=20
+ }
  line.raycast=()=>{}
  }
- function wheel([x,y,z]){
- mesh(disc,4,1.3,4,x,y,z,black).rotation.z=Math.PI/2
- mesh(disc,1,2,1,x,y,z,silver).rotation.z=Math.PI/2
+ function wheel(points,i){
+ const center=new T.Vector3(...world(points[i]))
+ const dir=j=>new T.Vector3(...world(points[j])).sub(center)
+ const axis=i?dir(i-1).cross(dir(i+1)).normalize():new T.Vector3(1,0,0)
+ if(!axis.lengthSq())axis.set(1,0,0)
+ for(const obj of [mesh(disc,4,1.3,4,...center,black),mesh(disc,1,2,1,...center,silver)])obj.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis)
  }
- for(const {k,stack,trolley,mode,shared} of paths){
- const side=k?1:-1,color=k?0xff6700:0x008aff
- const sx=stacks[k].x/25.4,sz=-b+s/2+stacks[k].z/25.4
- const top=h-2,ox=shared?0:side*3,oz=-b+rear+s+4
- const points=[[sx,m[stack]+12,sz],[sx,top,sz]]
- wheel(points[1])
- if(mode==='front'){
- const x=side*a,y=m[trolley]
- points.push([x,top,sz],[x,top,f+5],[x,y+2.5,f+5],[x,y+2.5,f+11])
- wheel(points[2]);wheel(points[3])
- }else{
- points.push([ox,top,oz])
- if(k===0||!shared)wheel(points[2])
- if(mode==='row'){
- points.push([ox,13,oz],[ox,13,oz+8])
- if(k===0||!shared)wheel(points[3])
- }else points.push([ox,top-9,oz])
- }
- for(let j=1;j<points.length;j++)segment(points[j-1],points[j],shared&&j>2?silver:color)
- if(!shared||!k)mesh(disc,1.8,2,1.8,...points.at(-1),black)
+ const world=point=>point.map((v,i)=>v/25.4+(i===2?f:0))
+ for(const path of paths){
+  const color=[0x008aff,0xff6700,0x536177][path.k]
+  for(const idx of path.guides)wheel(path.points,idx)
+  for(const seg of path.segments){
+   segment(world(seg.a),world(seg.z),seg.issues.length?0xe11939:color)
+  }
+  if(!paths.some(run=>run.k===2)||path.k===2)mesh(disc,1.8,2,1.8,...world(path.points.at(-1)),black)
  }
  controls.update()
  resize()

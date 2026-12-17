@@ -1,11 +1,11 @@
 import {collisions,nearestPosition,positions,closest,sides} from './collision.js'
 import {modelBounds} from './scene.js'
-let conflicts=[],bounds=[]
+let conflicts=[],bounds=[],motion=[]
 import {catalog} from './admin.js'
 import {assess,lines} from './checks'
 import {library} from './library'
 let clearVersion
-import {routes} from './routes'
+import {routes,cableReport,motionCheck} from './routes'
 import {inch,mm,presets,parts,defaults,snap} from './model'
 import {draw,view,enableDrag,loadPublished} from './scene'
 const el=id=>document.getElementById(id)
@@ -132,7 +132,7 @@ function fit(){
  el('lift').disabled=!(b.travel||b.swing)
  el('lift').value=0
  el('liftLabel').textContent='At rest'
- el('status').textContent='Checked: '+checks.join(', ')+'. Approximate envelopes only. Cables, fastener access, structure and safety unverified.'
+ el('status').textContent='Checked: '+checks.join(', ')+'. Approximate envelopes only. Cable checks appear separately. Fastener access, structure and safety unverified.'
  el('highlight').parentElement.hidden=!conflicts.length
 }
 function previewLift(){
@@ -143,12 +143,12 @@ function previewLift(){
  el('liftLabel').textContent='Lift +'+fmt(delta)+(unit===1?' mm':' in')+' · Swing '+Number(((b.swing||0)*progress).toFixed(1))+'° · Red boxes show full-path conflicts.'
  if(progress){note.classList.remove('guiding');note.textContent=normalNote}
  else showNote()
- paintBuild(mounts,routes({...b,mounts}),progress)
+ paintBuild(mounts,routes({...b,mounts},bounds,progress,catalog.rules),progress)
 }
 el('highlight').onchange=previewLift
 el('lift').oninput=previewLift
 el('cart').onclick=()=>{
- const file=new Blob([JSON.stringify({build:b,items:products(b),fit:assess(b,catalog.rules,conflicts),conflicts,availability:'Local mappings only · Shopify offline'},null,2)],{type:'application/json'})
+ const file=new Blob([JSON.stringify({build:b,cables:cableReport(routes(b,bounds,0,catalog.rules),motion),items:products(b),fit:assess(b,catalog.rules,conflicts),conflicts,availability:'Local mappings only · Shopify offline'},null,2)],{type:'application/json'})
  const a=document.createElement('a')
  a.href=URL.createObjectURL(file)
  a.download='BP-BuildLab.json'
@@ -173,7 +173,7 @@ function showNote(){
  if(!active){note.textContent=feedback||normalNote;return}
  const count=guide.available.length
  note.textContent=parts[focusId]+' · '+fmt(b.mounts[focusId])+(unit===1?' mm':' in')+' · '+
-  (feedback||(count?count+' clear heights · Click green to move':'No clear height · Check FitCheck'))
+  (feedback||(count?count+' mount heights · Click green to move':'No clear height · Check FitCheck'))
 }
 function placeAt(i,target){
  feedback=''
@@ -191,9 +191,57 @@ function placeAt(i,target){
  b.mounts[i]=y
  if(reason)feedback=reason.replace(/\.$/,'')+' · Snapped to nearest clear height'
 }
+function cablePanel(route,progress){
+ const box=el('routeNote'),input=el('diameter')
+ if(!progress&&focusId!=null&&route.warnings.length){
+  note.textContent+=' · Cable interference'
+ }
+ const suffix=unit===1?' mm':' in'
+ const length=v=>Number((v/unit).toFixed(unit===1?0:2))+suffix
+ const off=route.mode==='off'
+ box.replaceChildren()
+ box.hidden=el('diameterRow').hidden=off
+ if(off)return
+ el('diameterLabel').textContent='Cable diameter ('+suffix.trim()+')'
+ input.value=fmt(route.diameter)
+ input.min=unit===1?1:0.039
+ input.max=unit===1?25.4:1
+ function row(text,kind=''){
+  const line=document.createElement('div')
+  line.className=kind
+  line.textContent=text
+  box.append(line)
+  return line
+ }
+ for(const msg of route.notes)row(msg,'problem')
+ for(const p of route.paths){
+  const line=row(p.name,'run channel'+p.k)
+  const value=document.createElement('strong')
+  value.textContent=length(p.length)
+  line.append(value)
+ }
+ if(!route.paths.length)return
+ row('Total path · '+length(route.total)+(progress?' at preview':' at rest'),'routeTotal')
+ if(route.warnings.length){
+  row('Red segments · Possible interference','problem')
+  for(const msg of route.warnings)row(msg,'problem')
+ }else row('No interference detected at this position.','clear')
+ if(b.travel||b.swing){
+  row('Motion samples every 5%','routeTotal')
+  for(const hit of motion)row(hit.percent+'% · '+hit.issue,'problem')
+  if(!motion.length)row('No sampled conflicts on connected runs.','clear')
+ }
+ row('Estimated via guides '+length(inch)+' above rack. Excludes pulley wrap, fittings and slack.','basis')
+}
+el('diameter').onchange=e=>{
+ const input=e.target
+ if(input.value&&input.checkValidity())b.cableDiameter=Math.max(1,Number((+input.value*unit).toFixed(3)))
+ render()
+}
 function paintBuild(m,preview,progress=0){
+ cablePanel(preview,progress)
  const inches=v=>v/inch
- draw([inches(b.h),inches(b.width+2*b.s),inches(b.front+(b.posts===6?b.rear+3*b.s:b.posts===4?2*b.s:0)),inches(b.s),inches(b.pitch),b.posts,inches(b.rear)],Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths,{guide:!progress&&focusId!=null?guide:null,hits:el('highlight').checked?conflicts:[],swing:(b.swing||0)*progress,plate:inches(b.plate||0),thickness:inches(b.thickness||0)})
+ draw([inches(b.h),inches(b.width+2*b.s),inches(b.front+(b.posts===6?b.rear+3*b.s:b.posts===4?2*b.s:0)),inches(b.s),inches(b.pitch),b.posts,inches(b.rear)],Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths,{cableDiameter:preview.diameter,guide:!progress&&focusId!=null?guide:null,hits:el('highlight').checked?conflicts:[],swing:(b.swing||0)*progress,plate:inches(b.plate||0),thickness:inches(b.thickness||0)})
 }
 function render(){
  if(!(focusId in b.mounts))focusId=undefined
@@ -264,14 +312,13 @@ function render(){
  el('count').textContent=selected.length
  el('items').textContent=lines(b).map(r=>r.quantity+' × '+r.name).join('\n')
 
- const preview=routes(b)
  el('route').value=b.route??'front'
- el('routeNote').textContent=[...preview.notes,preview.paths.length?'Illustrative only · Blue left / orange right. No routing or clearance validation.':''].join(' ')
  fit();record()
  if(focusId!=null)guidesFor(focusId)
  showNote()
  feedback=''
- paintBuild(m,preview)
+ motion=motionCheck(b,bounds,catalog.rules)
+ paintBuild(m,routes(b,bounds,0,catalog.rules))
  el('notice').textContent=''
 }
 el('save').onclick=()=>{localStorage.setItem(key,JSON.stringify(b));el('restore').disabled=false;el('notice').textContent='Saved on this device'}

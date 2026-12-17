@@ -22,7 +22,9 @@ for(const name of Object.keys(presets)){
  delete b.mounts[5]
  assert.equal(routes(b).paths.length,1)
  b.route='row'
- assert.equal(routes(b).paths.length,2)
+ const row=routes(b)
+ assert.equal(row.paths.filter(p=>p.stack!=null).length,2)
+ assert.equal(row.paths.filter(p=>p.k===2).length,name.startsWith('Rogue')?1:0)
  delete b.mounts[6]
  assert.equal(routes(b).paths.length,name.startsWith('Rogue')?0:1)
  b.route='off'
