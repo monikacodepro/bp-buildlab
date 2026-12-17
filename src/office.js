@@ -4,7 +4,7 @@ import {applyCatalog,catalog,dashboard} from './admin'
 import {defaults} from './model'
 import {valid} from './validate'
 
-const pages={home:'Overview',racks:'Rack presets',products:'Products',compatibility:'Fit rules',submissions:'Submissions',support:'Support',settings:'Settings'}
+const pages={home:'Overview',racks:'Rack presets',products:'Products',models:'CAD & 3D models',compatibility:'Fit rules',submissions:'Submissions',support:'Support',settings:'Settings'}
 const path=location.pathname.split('/')[2]||'home'
 const url=k=>k==='home'?'/admin':'/admin/'+k
 const $=id=>document.getElementById(id)
@@ -103,6 +103,10 @@ async function show(){
  if(k==='home'||k==='racks'||k==='submissions')add($('rail'),'h3',k==='home'?'Workspace':k==='racks'?'Catalog':'Review')
  const a=link($('rail'),title,k,k===path?'current':'')
  if(k in counts)add(a,'span',counts[k])
+ }
+ if(path==='models'){
+  const {modelLibrary}=await import('./modelLibrary.js')
+  return modelLibrary(content)
  }
  if(path==='home'){
  add(content,'p','Local workspace · Shopify offline')

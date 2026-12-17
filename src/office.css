@@ -40,3 +40,12 @@
  .office .sheet{padding:16px}
  .office header{font-size:19px}
 }
+.office .files select,.office .files input{width:60%;max-width:380px}
+.office .modelGrid{display:grid;grid-template-columns: minmax(210px,1fr) minmax(320px,1.6fr);gap:16px}
+.office #versions button{width:100%;white-space:pre-line;line-height:1.6;text-align:left;justify-content:flex-start;overflow-wrap:anywhere}
+.office #versions .live{background:#eefbd1;border-color:#90ac52}
+.office #preview{margin:18px 0;background:#eef1f2;border-radius:12px;overflow:hidden;height:300px;display:grid;place-items:center;text-align:center;color:#515b61}
+.office #preview canvas{display:block}
+.office #actions input{width:48%}
+.office #fileStatus{color:#60480a}
+@media(max-width:960px){.office .modelGrid{grid-template-columns:1fr}}

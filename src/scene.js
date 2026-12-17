@@ -48,6 +48,19 @@ export function view(mode){
 }
 const steel=0x30363d,black=0x101317,lime=0xa4d822,silver=0x939da6
 const cube=new T.BoxGeometry(),disc=new T.CylinderGeometry(.5,.5,1,18),materials=new Map()
+const overrides=new Map()
+export async function loadPublished(){
+ const {api}=await import('./api.js')
+ const rows=await api('liveModels')
+ if(!rows.length)return
+ const {place,loadModel}=await import('./webModel.js')
+ const results=await Promise.allSettled(rows.map(async row=>{
+  const frame=place(await loadModel(row.id),row.pose)
+  frame.traverse(child=>child.userData.part=row.slot)
+  overrides.set(row.slot,frame)
+ }))
+ if(results.some(r=>r.status==='rejected'))throw Error('Model unavailable')
+}
 let part
 function mesh(geo,w,h,d,x,y,z,color){
  if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,metalness:.32,roughness:.48}))
@@ -144,6 +157,17 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths){
  }
  }
  part=undefined
+ for(const [i,frame] of overrides){
+  if(!(i in m))continue
+  for(const child of [...group.children])if(child.userData.part===i)group.remove(child)
+  frame.rotation.y=0
+  if(i===3||i===6){
+   const stack=stacks[i===3?1:0]
+   frame.position.set(stack.x/25.4,m[i],-b+(n===2?0:s/2)+stack.z/25.4)
+   frame.rotation.y=stack.angle*Math.PI/180
+  }else frame.position.set(i===0?0:i<3?a:-a,m[i],f)
+  group.add(frame)
+ }
  // Colored centerlines illustrate connectivity, not sheave tangencies.
  function segment(from,to,color){
  const dir=new T.Vector3(...to).sub(new T.Vector3(...from))
@@ -188,7 +212,7 @@ export function enableDrag(getHeight,move){
  function pick(e){
   const r=canvas.getBoundingClientRect()
   ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera)
-  return ray.intersectObjects(group.children,false)[0]?.object.userData.part
+  return ray.intersectObjects(group.children,true)[0]?.object.userData.part
  }
  canvas.addEventListener('pointerdown',e=>{
   if(e.button!==0||!e.isPrimary||drag)return

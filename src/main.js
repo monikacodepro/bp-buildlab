@@ -4,7 +4,7 @@ import {library} from './library'
 let clearVersion
 import {routes} from './routes'
 import {inch,mm,presets,parts,defaults,snap,warnings} from './model'
-import {draw,view,enableDrag} from './scene'
+import {draw,view,enableDrag,loadPublished} from './scene'
 const el=id=>document.getElementById(id)
 const custom='Custom rack',key='bp-foundation-v1'
 let b,unit=localStorage.bpUnit==='Millimeters'?1:inch
@@ -216,3 +216,10 @@ if(import.meta.env.MODE!=='demo')el('upload').onchange=async e=>{
 
 
 
+
+if(import.meta.env.MODE!=='demo'){
+ loadPublished().then(()=>paintBuild(b.mounts,routes(b))).catch(()=>{
+  paintBuild(b.mounts,routes(b))
+  el('notice').textContent='Some models could not load. Showing placeholders where needed.'
+ })
+}

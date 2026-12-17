@@ -1,3 +1,4 @@
+import {assets} from './assets.js'
 import {catalogStore} from './catalog.js'
 import {DatabaseSync} from 'node:sqlite'
 import {randomUUID,scryptSync,timingSafeEqual} from 'node:crypto'
@@ -6,6 +7,7 @@ export function service(file){
  const db=new DatabaseSync(file)
  db.exec(`CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt TEXT,hash BLOB);
  CREATE TABLE IF NOT EXISTS builds(id TEXT PRIMARY KEY,owner TEXT,title TEXT,data TEXT,state TEXT,note TEXT,reply TEXT,created TEXT,parent TEXT);`)
+ const models=assets(db)
  const catalog=catalogStore(db)
  const sessions=new Map()
  const get=(q,...params)=>db.prepare(q).get(...params)
@@ -29,6 +31,7 @@ export function service(file){
   }
   if(action==='logout'){sessions.delete(token);return {}}
   const who=sessions.get(token)??'',review=!!who&&get('SELECT name FROM users ORDER BY rowid LIMIT 1').name===who
+  if(action==='liveModels'||action?.startsWith('model'))return models(review,request)
   if(action==='catalog')return catalog.read()
   if(action==='configure'){check(review);return catalog.update(request)}
   const row=id&&get('SELECT * FROM builds WHERE id=?',id)
