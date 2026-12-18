@@ -165,10 +165,28 @@ function previewLift(){
 el('highlight').onchange=previewLift
 el('lift').oninput=previewLift
 el('cart').onclick=()=>{
+ const pricing=estimate(b,catalog.listings)
+ const rows=lines(b).map(({name,quantity})=>{
+  const priced=pricing.rows.filter(row=>row.name===name&&row.cents!==null)
+  const amount=priced.reduce((sum,row)=>sum+row.cents,0)
+  return [name,quantity,quantity-priced.length,priced.length?(amount/100).toFixed(2):'']
+ })
+ const quote=value=>'"'+String(value).replaceAll('"','""')+'"'
+ const csv=[
+  ['Part','Quantity','Unpriced quantity','Estimated amount (USD)'],
+  ...rows,
+  ['Estimated subtotal before tax and shipping','',pricing.unpriced,(pricing.subtotalCents/100).toFixed(2)]
+ ].map(row=>row.map(quote).join(',')).join('\r\n')
+ downloadBuildFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
+}
+el('exportBuild').onclick=()=>{
  const file=new Blob([JSON.stringify({build:b,estimate:estimate(b,catalog.listings),cables:cableReport(routes(b,bounds,0,catalog.rules),motion),items:products(b),fit:assess(b,catalog.rules,conflicts),conflicts,availability:'Local mappings only · Shopify offline'},null,2)],{type:'application/json'})
+ downloadBuildFile(file,'BP-BuildLab.json')
+}
+function downloadBuildFile(file,filename){
  const a=document.createElement('a')
  a.href=URL.createObjectURL(file)
- a.download='BP-BuildLab.json'
+ a.download=filename
  a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
@@ -598,6 +616,49 @@ if(import.meta.env.MODE==='demo'){
 import {cartUI,products} from './shopify'
 import {valid} from './validate'
 cartUI(()=>b,()=>catalog.listings)
+const sharePrefix='#config-v1='
+const shareDialog=el('shareDialog')
+const shareUrl=el('shareUrl')
+const shareStatus=el('shareStatus')
+el('shareBuild').onclick=()=>{
+ if(!valid(b)){
+  el('notice').textContent='Check your rack dimensions before sharing.'
+  return
+ }
+ const url=new URL(location.href)
+ url.hash=sharePrefix+encodeURIComponent(JSON.stringify(b))
+ shareUrl.value=url.href
+ shareStatus.textContent=''
+ shareDialog.showModal()
+}
+el('copyBuildLink').onclick=async()=>{
+ try{
+  await navigator.clipboard.writeText(shareUrl.value)
+  shareStatus.textContent='Link copied.'
+ }catch{
+  shareUrl.select()
+  shareStatus.textContent='Copy the selected link.'
+ }
+}
+function openSharedConfig(){
+ if(!location.hash.startsWith(sharePrefix))return
+ try{
+  const encoded=location.hash.slice(sharePrefix.length)
+  if(encoded.length>12000)throw Error()
+  const build=JSON.parse(decodeURIComponent(encoded))
+  if(!valid(build))throw Error()
+  clearVersion()
+  focusId=undefined
+  b=build
+  render()
+  view('home')
+  el('notice').textContent='Shared build opened. Save to keep an editable copy.'
+ }catch{
+  el('notice').textContent='This build link is invalid. Ask for a new link.'
+ }
+}
+window.addEventListener('hashchange',openSharedConfig)
+openSharedConfig()
 if(import.meta.env.MODE!=='demo')el('upload').onchange=async e=>{
  const file=e.target.files[0]
  if(!file)return

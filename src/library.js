@@ -4,7 +4,16 @@ import {valid} from './validate'
 export function library(read,load,resetEditor,refresh){
  const $=id=>document.getElementById(id)
  const dialog=$('library')
+ const favoriteKey='bp-favorite-builds'
  let parent
+ let libraryData
+ let favorites=new Set()
+ try{
+  const stored=JSON.parse(localStorage.getItem(favoriteKey)||'[]')
+  if(Array.isArray(stored))favorites=new Set(stored)
+ }catch{}
+ $('buildFilter').onchange=renderVersions
+ $('buildSearch').oninput=renderVersions
  function bind(node,fn){
  node.onclick=async()=>{
  $('feedback').textContent=''
@@ -20,14 +29,29 @@ export function library(read,load,resetEditor,refresh){
  dialog.close()
  }
  async function list(){
- const {who,review,rows}=await api('list')
+ libraryData=await api('list')
+ renderVersions()
+ }
+ function renderVersions(){
+ if(!libraryData)return
+ const {who,review,rows}=libraryData
  $('manage').hidden=!review
- const visible=rows.filter(r=>r.owner===who||r.state==='public')
+ const filter=$('buildFilter').value
+ const query=$('buildSearch').value.trim().toLowerCase()
+ const visible=rows.filter(row=>{
+  const own=row.owner===who
+  const published=row.state==='public'
+  if(!own&&!published)return false
+  if(filter==='mine'&&!own)return false
+  if(filter==='public'&&!published)return false
+  if(filter==='favorites'&&(!published||!favorites.has(row.id)))return false
+  return (row.title+' '+row.owner).toLowerCase().includes(query)
+ })
  $('loginBox').hidden=!!who
  $('signed').hidden=!who
  $('account').textContent=who+(review?' · Local reviewer':'')
  $('versions').replaceChildren()
- if(!visible.length)$('versions').textContent='No saved or public builds yet.'
+ if(!visible.length)$('versions').textContent='No builds match this view.'
  for(const r of visible){
  const card=document.createElement('div')
  card.className='version'
@@ -39,10 +63,22 @@ export function library(read,load,resetEditor,refresh){
  }
  line('b',r.title)
  line('p',r.owner+' · '+r.state+' · '+new Date(r.created).toLocaleString()+' · '+r.id.slice(0,6)+(r.parent?' from '+r.parent.slice(0,6):''))
- if(r.note)line('p',r.note)
- if(r.reply)line('p','Review · '+r.reply)
+ if(r.owner===who&&r.note)line('p',r.note)
+ if(r.owner===who&&r.reply)line('p','Review · '+r.reply)
  const action=(text,fn)=>bind(line('button',text),fn)
- action('Open copy',()=>open(r.id))
+ action('Open editable copy',()=>open(r.id))
+ if(r.state==='public'){
+  const selected=favorites.has(r.id)
+  const label=selected?'Remove from favorites':'Add to favorites'
+  action(label,()=>{
+   const next=new Set(favorites)
+   if(selected)next.delete(r.id)
+   else next.add(r.id)
+   localStorage.setItem(favoriteKey,JSON.stringify([...next]))
+   favorites=next
+   renderVersions()
+  })
+ }
  const change=async state=>{
  await api(state,{id:r.id,build:state==='revise'?read():undefined,note:$('evidence').value})
  $('evidence').value=''
@@ -56,7 +92,7 @@ export function library(read,load,resetEditor,refresh){
  }else action('Make private',()=>change('private'))
  }
  if(['link','public'].includes(r.state))action('Copy link',async()=>{
- await navigator.clipboard.writeText(location.origin+'/#build='+r.id)
+ await navigator.clipboard.writeText(new URL('#build='+encodeURIComponent(r.id),location.href).href)
  $('feedback').textContent='Version link copied'
  })
  $('versions').append(card)

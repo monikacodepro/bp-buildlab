@@ -5,7 +5,16 @@
 <button id="reset" aria-label="Reset build" title="Reset build"><span>Reset</span></button>
 <button id="browse">Library</button>
 <button id="save" aria-label="Save locally"><span>Save build</span></button>
+<button id="shareBuild">Share</button>
 </header>
+<dialog id="shareDialog" aria-labelledby="shareTitle">
+<form method="dialog"><button>Close</button></form>
+<h2 id="shareTitle">Share this build</h2>
+<p>Anyone with this link can open and edit a copy of this configuration.</p>
+<label>Build link <input id="shareUrl" type="url" readonly></label>
+<button id="copyBuildLink">Copy link</button>
+<p id="shareStatus" role="status"></p>
+</dialog>
 <main>
 <section><div id="stage"></div><article><b id="title"></b><div id="size"></div></article>
 <div id="workoutHUD" hidden><b id="exerciseName"></b><span id="repPhase"></span><progress id="extension" max="1" value="0" aria-label="Exercise travel"></progress></div>
@@ -65,7 +74,7 @@
 <label>Preview motion<input type="range" min="0" max="100" value="0" id="lift"></label>
 <p id="liftLabel"></p></details>
 <label class="highlightToggle"><input id="highlight" type="checkbox" checked> Show conflict boxes</label><div id="finding" role="status"></div><div class="summary"><h3>Build summary</h3><div id="items"></div><p id="status" role="status"></p>
-<button id="addLocal">Add build to local cart</button><button id="viewLocal">View local cart <em id="basketCount"></em></button><button id="cart">Download parts list</button><center>Shopify offline · Planning estimates only</center></div></div>
+<button id="addLocal">Add build to local cart</button><button id="viewLocal">View local cart <em id="basketCount"></em></button><button id="cart">Download parts list (CSV)</button><button id="exportBuild">Export build (JSON)</button><center>Shopify offline · Planning estimates only</center></div></div>
 <div id="dock"><button id="backStep" aria-label="Previous step"></button><button id="nextStep">Add attachments</button></div>
 </aside>
 </main><dialog id="basket"><button id="closeCart">Close cart</button><h2>Local cart</h2><p>Planning only. This device shares one cart across local accounts. No checkout or inventory connection.</p><div id="basketRows"></div></dialog><dialog id="library">
@@ -78,7 +87,9 @@
 <div><input maxlength="80" id="buildName" placeholder="Build name"><button id="newVersion">Save new version</button></div>
 <textarea id="evidence" maxlength="2000" placeholder="Evidence or support question"></textarea>
 <p>Enter a note above before submitting a version. Opening a copy replaces the editor. Save unsaved changes first. Signing out resets the editor and undo history. Device saves and the local cart remain shared.</p></div></div>
-<p id="feedback" role="status"></p><div id="versions"></div></dialog><script>
+<p id="feedback" role="status"></p><label>Show builds <select id="buildFilter"><option value="all">All builds</option><option value="mine">My builds</option><option value="public">Community</option><option value="favorites">Favorites on this device</option></select></label>
+<label>Search builds <input id="buildSearch" type="search" placeholder="Build name or author"></label>
+<div id="versions"></div></dialog><script>
 if(location.protocol==='file:'){
  document.body.innerHTML='<div style="max-width:500px;margin:12vh auto;padding:28px;font:16px/1.6 Arial;color:#202623"><h1>BP BuildLab</h1><p>Double-click <b>Start BuildLab.cmd</b> in the project folder to start the app. Keep the terminal open while using the builder.</p><a href="http://localhost:5173/">Open running builder</a></div>'
 }
