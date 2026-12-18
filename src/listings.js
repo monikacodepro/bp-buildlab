@@ -1,0 +1,50 @@
+import {mm,parts} from './model.js'
+
+// Storefront snapshot. Prices are USD cents, never checkout authorization.
+// Model slots match the existing 3D publisher. Both Isolators use the same family photo.
+export const listings=[
+ {id:'vts',name:'VTS Rack Attachment (pair)',group:'VTS',slots:[0],post:3,cents:89900,
+  handle:'vts-rack-attachment-pair-11',variant:'42077926293619',image:'vts',
+  description:'Roller carriages for a guided barbell. Front-hole latch, 28–30 mm bar.'},
+ {id:'lite',name:'VTS Lite (pair)',group:'VTS',slots:[0],post:3,cents:59900,
+  handle:'vts-lite-rack-attachment-pair-1',variant:'42077913153651',image:'lite',
+  description:'Lightweight roller carriages for a guided bar. Confirm the bar and latch options.'},
+ {id:'iso3',name:'Isolator 3×3',group:'Isolator',slots:[4,1],post:3,cents:89999,
+  handle:'isolator-3x3-2',variant:'67224021991539',image:'iso',
+  description:'Single rack-mounted lever with adjustable pads. Black finish, 1-inch pin.'},
+ {id:'iso2',name:'Isolator 2×2 / 2×3',group:'Isolator',slots:[4,1],post:2,cents:89999,
+  handle:'isolator-2x2-2x3-1',variant:'67224171184243',image:'iso',
+  description:'Single lever attachment for smaller posts. Black finish, 1-inch pin. Builder models square posts only.'}
+]
+export const usd=cents=>'$'+(cents/100).toFixed(2)
+export const source=p=>'https://bulletprooffitnessequipment.com/products/'+p.handle+'?variant='+p.variant
+export function inventory(entries=[]){
+ return listings.map(p=>({...p,sku:'',hidden:false,...entries.find(e=>e.name===p.id)?.value}))
+}
+export function validPicks(b){
+ return b.picks===undefined||!!b.picks&&typeof b.picks==='object'&&!Array.isArray(b.picks)&&
+ Object.entries(b.picks).every(([key,id])=>/^[014]$/.test(key)&&key in b.mounts&&listings.some(p=>p.id===id&&p.slots.includes(+key)))
+}
+export function fitProduct(p,b){
+ const near=(value,inches)=>Math.abs(value-mm(inches))<.05
+ if(p.hidden)return 'Listing disabled locally'
+ if(!near(b.s,p.post))return 'Check post size · requires nominal '+p.post+' in square'
+ if(p.group==='VTS'){
+  if(b.width>mm(43)+.05)return 'Above the tested 43 in inside width'
+  if(b.hole&&![1,.75,.625].some(n=>near(b.hole,n)))return 'Check hole size · 1, ¾ or ⅝ in'
+ }else if((b.hole&&!near(b.hole,1))||(b.pin&&!near(b.pin,1)))return 'Check the 1 in pin option'
+ return ''
+}
+export function estimate(b,entries){
+ const items=inventory(entries),rows=[]
+ for(const key of Object.keys(b.mounts)){
+  const p=items.find(item=>item.id===b.picks?.[key]&&item.slots.includes(+key))
+  if(!p)continue
+  const issue=fitProduct(p,b)
+  rows.push({slot:+key,mount:parts[key],name:p.name,sku:p.sku||null,variant:p.variant,source:source(p),issue,cents:issue?null:p.cents})
+ }
+ const priced=rows.filter(r=>r.cents!==null)
+ return {currency:'USD',basis:'Product estimates only. Excludes unmapped items, tax and shipping.',rows,
+  subtotalCents:priced.reduce((n,r)=>n+r.cents,0),unpriced:1+Object.keys(b.mounts).length-priced.length}
+}
+

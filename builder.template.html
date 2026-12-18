@@ -25,7 +25,12 @@
 <p id="source"></p>
 <button id="restore">Reopen saved build</button></div>
 <div role="tabpanel" id="partsPanel" aria-labelledby="partsTab" hidden><h2>Attachments <em id="count"></em></h2>
-<details class="help"><summary>How to place attachments</summary><p>Drag a front attachment or choose Show holes. Green marks available mount heights. Orange marks occupied holes. Check cable clearance separately. Heights use the floor as zero. Stack Z starts at the inner face of the back posts and increases toward the front. Stack and pulley models are illustrative.</p></details>
+<div id="partsEstimate" class="estimate" role="status"></div>
+<details class="fold" id="shopList" open><summary>Bulletproof catalog</summary>
+<p>Reference prices from the linked listings. Confirm options and stock with the store. Product photos share illustrative 3D models. Unlink keeps the mount.</p>
+<div class="searchRow"><input id="productSearch" type="search" placeholder="Search name or SKU" aria-label="Search products"><select id="productGroup" aria-label="Product category"><option value="">All categories</option><option>VTS</option><option>Isolator</option></select></div>
+<div id="productResults"></div></details>
+<h3>3D mounts</h3><details class="help"><summary>How to place attachments</summary><p>Drag a front attachment or choose Show holes. Green marks available mount heights. Orange marks occupied holes. Check cable clearance separately. Heights use the floor as zero. Stack Z starts at the inner face of the back posts and increases toward the front. Stack and pulley models are illustrative.</p></details>
 <div id="parts"></div></div>
 <div role="tabpanel" id="exercisePanel" aria-labelledby="exerciseTab" hidden><h2>Exercises</h2>
 <div id="workoutPanel">
@@ -53,14 +58,14 @@
 <div id="repInfo"></div><div class="simHint">Illustrative travel ratios. Shared outlets split travel between stacks. Reset to see the saved routing.</div><div id="repWarning" role="status"></div>
 </div>
 <div id="routeNote" role="status"></div></div>
-<div role="tabpanel" id="reviewPanel" aria-labelledby="reviewTab" hidden><h2>Build review</h2>
+<div role="tabpanel" id="reviewPanel" aria-labelledby="reviewTab" hidden><h2>Build review</h2><div id="reviewEstimate" class="estimate"></div>
 <details id="fit"><summary>FitCheck &amp; movement</summary>
 <p>These checks use approximate boxes and may flag close fits. Enter the target mount dimensions. Pin spacing adds a second pin above each front mount. Lift raises VTS and both stacks together. Swing rotates the sample Isolator arms upward. Loaded width is per horn.</p>
 <div id="measure"></div>
 <label>Preview motion<input type="range" min="0" max="100" value="0" id="lift"></label>
 <p id="liftLabel"></p></details>
 <label class="highlightToggle"><input id="highlight" type="checkbox" checked> Show conflict boxes</label><div id="finding" role="status"></div><div class="summary"><h3>Build summary</h3><div id="items"></div><p id="status" role="status"></p>
-<button id="addLocal">Add build to local cart</button><button id="viewLocal">View local cart <em id="basketCount"></em></button><button id="cart">Download parts list</button><center>Shopify offline · Pricing unavailable</center></div></div>
+<button id="addLocal">Add build to local cart</button><button id="viewLocal">View local cart <em id="basketCount"></em></button><button id="cart">Download parts list</button><center>Shopify offline · Planning estimates only</center></div></div>
 <div id="dock"><button id="backStep" aria-label="Previous step"></button><button id="nextStep">Add attachments</button></div>
 </aside>
 </main><dialog id="basket"><button id="closeCart">Close cart</button><h2>Local cart</h2><p>Planning only. This device shares one cart across local accounts. No checkout or inventory connection.</p><div id="basketRows"></div></dialog><dialog id="library">

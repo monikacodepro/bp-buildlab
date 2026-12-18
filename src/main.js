@@ -1,3 +1,5 @@
+import {productPanel} from './productPanel.js'
+import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
 import {bodyPose,checkBody,sampleBody} from './mannequin.js'
 import {collisions,nearestPosition,positions,closest,sides} from './collision.js'
@@ -5,7 +7,7 @@ import {exercisePlan,exerciseFrame,stroke} from './exercise.js'
 import {workouts,setupWorkout} from './workouts.js'
 import {modelBounds,moveExercise,exerciseView} from './scene.js'
 let conflicts=[],bounds=[],motion=[]
-import {catalog} from './admin.js'
+import {catalog,applyCatalog} from './admin.js'
 import {assess,lines} from './checks'
 import {library} from './library'
 let clearVersion
@@ -163,7 +165,7 @@ function previewLift(){
 el('highlight').onchange=previewLift
 el('lift').oninput=previewLift
 el('cart').onclick=()=>{
- const file=new Blob([JSON.stringify({build:b,cables:cableReport(routes(b,bounds,0,catalog.rules),motion),items:products(b),fit:assess(b,catalog.rules,conflicts),conflicts,availability:'Local mappings only · Shopify offline'},null,2)],{type:'application/json'})
+ const file=new Blob([JSON.stringify({build:b,estimate:estimate(b,catalog.listings),cables:cableReport(routes(b,bounds,0,catalog.rules),motion),items:products(b),fit:assess(b,catalog.rules,conflicts),conflicts,availability:'Local mappings only · Shopify offline'},null,2)],{type:'application/json'})
  const a=document.createElement('a')
  a.href=URL.createObjectURL(file)
  a.download='BP-BuildLab.json'
@@ -295,7 +297,7 @@ function render(){
  for(const i of [0,4,1,5,2,6,3]){
  const active=i in m
  panel.append(illustrate(button(parts[i],active,()=>{
-  if(active){delete m[i];focusId=undefined}
+  if(active){delete m[i];delete b.picks?.[i];focusId=undefined}
   else{
    const target=mm([44,24,60,16,24,60,16][i])
    const candidate={...b,mounts:{...m,[i]:target}}
@@ -304,6 +306,7 @@ function render(){
   }
   render()
  }),3+(i>3?i-3:i)))
+ panel.lastElementChild.dataset.slot=i
  if(!active)continue
  selected.push(parts[i])
  m[i]=snap(b,i,m[i])
@@ -326,6 +329,18 @@ function render(){
  field(panel,'Rotation (°)',stack.angle,[0,90],v=>stack.angle=v,1)
  }
  }
+ productPanel(b,catalog.listings,(slot,id)=>{
+  if(!(slot in m)){
+   const target=mm(slot===0?44:24)
+   bounds=modelBounds({...b,mounts:{...m,[slot]:target}})
+   placeAt(slot,target)
+  }
+  if(slot in m){
+   if(id){b.picks??={};b.picks[slot]=id}
+   else delete b.picks?.[slot]
+  }
+  render()
+ })
  el('count').textContent=selected.length
  const rows=lines(b).map(({name,quantity},index)=>{
   const row=document.createElement('div'),qty=document.createElement('span')
@@ -582,7 +597,7 @@ if(import.meta.env.MODE==='demo'){
 
 import {cartUI,products} from './shopify'
 import {valid} from './validate'
-cartUI(()=>b)
+cartUI(()=>b,()=>catalog.listings)
 if(import.meta.env.MODE!=='demo')el('upload').onchange=async e=>{
  const file=e.target.files[0]
  if(!file)return
@@ -615,6 +630,10 @@ if(import.meta.env.MODE!=='demo'){
   poseRep(stroke(phase))
   if(resume)play.click()
  }
+ import('./api.js').then(({api})=>api('catalog')).then(data=>{
+  applyCatalog(data)
+  refreshModels()
+ }).catch(()=>{el('notice').textContent='Local settings unavailable. Using the bundled catalog.'})
  loadPublished().then(refreshModels).catch(()=>{
   refreshModels()
   el('notice').textContent='Some models could not load. Showing placeholders where needed.'

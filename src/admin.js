@@ -1,3 +1,4 @@
+import {inventory,source} from './listings.js'
 import {products,variants} from './shopify.js'
 export let catalog={presets:[],variants:[],rules:{gap:0,clearance:0}}
 export function applyCatalog(data){
@@ -64,6 +65,27 @@ export function dashboard({api,bind,read,list,refresh,tab}){
   }
  }
  if(tab==='variants'){
+  node(panel,'h2','Bulletproof catalog')
+  node(panel,'p','Local overrides apply after refreshing the builder. The public demo uses bundled prices. Model slots refer to CAD & 3D models.')
+  for(const p of inventory(catalog.listings)){
+   const card=node(panel,'details','')
+   card.className='version'
+   node(card,'summary',p.name+(p.hidden?' · hidden':''))
+   const link=node(card,'a','Store variant '+p.variant)
+   link.href=source(p)
+   link.target='_blank'
+   link.rel='noopener'
+   node(card,'p','Model slots · '+(p.group==='VTS'?'VTS pair':'Left and right isolator'))
+   const sku=input(card,'Supplier SKU',p.sku)
+   sku.maxLength=80
+   const price=input(card,'Estimate in USD',p.cents/100,'number')
+   price.step='.01'
+   price.min='0'
+   const hidden=input(card,'Hide listing',p.hidden,'checkbox')
+   button(card,'Save product',()=>save({kind:'listings',name:p.id,value:{sku:sku.value,cents:Math.round(price.valueAsNumber*100),hidden:hidden.checked}}))
+   if(catalog.listings?.some(e=>e.name===p.id))button(card,'Restore listing',()=>save({kind:'listings',name:p.id,removeEntry:true}))
+  }
+  node(panel,'h2','Local variant mappings')
   node(panel,'p','Map the current build or edit saved variants. Availability is manual. No changes are sent to Shopify.')
   const current=products(read()).map(p=>p.key)
   for(const key of new Set([...current,...Object.keys(variants)])){

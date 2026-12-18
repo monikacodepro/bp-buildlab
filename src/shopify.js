@@ -1,3 +1,4 @@
+import {estimate,usd} from './listings.js'
 import {lines} from './checks.js'
 // Only exact configuration mappings are eligible for a Shopify payload.
 export const variants={}
@@ -14,7 +15,7 @@ export function cartItems(rows){
  for(const {id,quantity} of rows)totals.set(id,(totals.get(id)||0)+quantity)
  return [...totals].map(([id,quantity])=>({id,quantity}))
 }
-export function cartUI(read){
+export function cartUI(read,settings=()=>[]){
  const el=id=>document.getElementById(id)
  const key='bp-local-cart-v1'
  let rows=JSON.parse(localStorage.getItem(key)||'[]')
@@ -26,7 +27,7 @@ export function cartUI(read){
  row.className='version'
  const variant=variants[item.key]
  const label=document.createElement('p')
- label.textContent=item.name+' · '+(variant?.available&&variant.id?'Local variant '+variant.id:'Unavailable · no active variant')
+ label.textContent=item.name+(item.estimateCents!=null?' · '+usd(item.estimateCents*item.quantity)+' estimated':'')+' · '+(variant?.available&&variant.id?'Local variant '+variant.id:'Unavailable · no active variant')
  row.append(label)
  for(const change of [-1,1]){
  const btn=document.createElement('button')
@@ -43,12 +44,20 @@ export function cartUI(read){
  panel.append(row)
  }
  if(!rows.length)panel.textContent='Your local cart is empty.'
+ else{
+  const summary=document.createElement('p')
+  const cents=rows.reduce((n,r)=>n+(r.estimateCents??0)*r.quantity,0)
+  summary.textContent='Estimated subtotal at time of adding · '+usd(cents)+' USD · Excludes '+rows.filter(r=>r.estimateCents==null).reduce((n,r)=>n+r.quantity,0)+' unpriced items, tax and shipping.'
+  panel.append(summary)
+ }
  localStorage.setItem(key,JSON.stringify(rows))
  el('basketCount').textContent=rows.reduce((sum,r)=>sum+r.quantity,0)
  }
  el('addLocal').onclick=()=>{
- for(const item of products(read())){
- const found=rows.find(r=>r.key===item.key)
+ const build=read(),quote=estimate(build,settings())
+ for(const item of products(build)){
+ item.estimateCents=quote.rows.find(row=>row.name===item.name)?.cents??null
+ const found=rows.find(r=>r.key===item.key&&(r.estimateCents??null)===item.estimateCents)
  if(found)found.quantity+=item.quantity
  else rows.push(item)
  }

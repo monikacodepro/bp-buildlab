@@ -1,3 +1,4 @@
+import {listings} from './listings.js'
 import {parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
 export function assess(b,rules={},hits=collisions(b,rules),unit=1){
@@ -30,6 +31,8 @@ export function lines(b){
  add(b.name+' · '+b.posts+' posts · '+b.h+' mm')
  for(const i of Object.keys(b.mounts)){
  const id=Number(i)
+ const selected=listings.find(p=>p.id===b.picks?.[id])
+ if(selected){add(selected.name);continue}
  add([3,6].includes(id)?'Stack '+b.stacks[id===3?1:0].load+' lb':parts[i].replace(/^(Left|Right) /,''))
  }
  return [...counts].map(([name,quantity])=>({name,quantity}))

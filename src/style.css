@@ -281,3 +281,23 @@ dialog{width:min(620px,95vw);border:none;border-radius:14px;padding:24px;color:#
  #workoutPanel button,#sim button,#parts button.holes{min-height:40px}
  #parts label{font-size:13px}
 }
+
+.estimate{background:#20272c;border-radius:12px;padding:14px;font-size:12px;color:white;line-height:1.6;margin:12px 0 16px}
+.estimate b{display:block;color:var(--acid);font-size:14px;margin-bottom:4px}
+.estimate .muted{color:#c3cdd0}
+.estimate .problem{color:#ffba96}
+#shopList p{font-size:12px}
+.searchRow,.productActions{display:flex;gap:8px}
+.searchRow input{flex:1;width:0}
+.searchRow select{width:42%}
+.productCard{display:grid;grid-template-columns:28% 1fr;align-items:start;gap:10px;padding:14px 0;border-bottom:1px solid var(--edge);font-size:12px;overflow-wrap:anywhere}
+.productCard:last-child{border-bottom:0;padding-bottom:0}
+.productCard img{width:100%;border-radius:8px;border:1px solid var(--edge)}
+.productCard a{color:var(--ink);font-size:14px;font-weight:700;text-underline-offset:3px}
+.productCard .rate{color:#435c0c;margin:4px 0;font-weight:700}
+.productCard .muted{font-size:11px;color:#60676c;margin-top:4px}
+.productActions,.productCard .problem{grid-column:1/-1}
+.productCard .problem{color:#98391e}
+.productActions button{flex:1;background:#f2f9e5;border-color:#c6d7ab;padding:7px}
+.productActions button:disabled{background:var(--soft);border-color:var(--edge)}
+@media(max-width:690px){.searchRow input{font-size:16px}.productCard img{max-width:110px}}

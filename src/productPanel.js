@@ -1,0 +1,65 @@
+import iso from './product-images/iso.jpg?inline'
+import vts from './product-images/vts.jpg?inline'
+import lite from './product-images/lite.jpg?inline'
+import {inventory,fitProduct,source,usd,estimate} from './listings.js'
+const photos={iso,vts,lite}
+const el=id=>document.getElementById(id)
+function node(parent,type,text,cls=''){
+ const item=document.createElement(type)
+ item.textContent=text
+ item.className=cls
+ parent.append(item)
+ return item
+}
+export function productPanel(b,entries,choose){
+ const items=inventory(entries),quote=estimate(b,entries)
+ for(const id of ['partsEstimate','reviewEstimate']){
+  const box=el(id)
+  box.replaceChildren()
+  node(box,'b','Estimated attachments · '+usd(quote.subtotalCents))
+  for(const row of quote.rows){
+   node(box,'div',row.mount+' · '+row.name+' · '+(row.issue||usd(row.cents)),row.issue?'problem':'')
+  }
+  node(box,'div',quote.unpriced+' unpriced, including the rack. USD before tax and shipping.','muted')
+ }
+ for(const row of quote.rows){
+  const btn=el('parts').querySelector('[data-slot="'+row.slot+'"]')
+  if(btn)btn.style.setProperty('--thumb','url("'+photos[items.find(p=>p.variant===row.variant).image]+'")')
+ }
+ const input=el('productSearch'),filter=el('productGroup')
+ function draw(){
+  const panel=el('productResults')
+  panel.replaceChildren()
+  for(const p of items){
+   const query=input.value.toLowerCase().trim()
+   if(p.hidden||filter.value&&filter.value!==p.group||![p.name,p.description,p.sku,p.variant].join(' ').toLowerCase().replaceAll('×','x').includes(query.replaceAll('×','x')))continue
+   const card=node(panel,'div','','productCard')
+   const photo=node(card,'img','')
+   photo.src=photos[p.image]
+   photo.alt=p.group+' product photo'
+   const info=node(card,'div','')
+   const link=node(info,'a',p.name)
+   link.href=source(p)
+   link.target='_blank'
+   link.rel='noopener noreferrer'
+   node(info,'div',usd(p.cents)+' · '+p.post+'×'+p.post+' in','rate')
+   node(info,'div',p.description)
+   node(info,'div',(p.sku?'SKU '+p.sku+' · ':'')+'Variant '+p.variant,'muted')
+   const issue=fitProduct(p,b)
+   if(issue)node(card,'div',issue,'problem')
+   const actions=node(card,'div','','productActions')
+   for(const slot of p.slots){
+    const active=b.picks?.[slot]===p.id
+    const side=slot===0?'pair':slot===4?'left':'right'
+    const btn=node(actions,'button',(active?'Unlink ':slot in b.mounts?'Use for ':'Add ')+side)
+    btn.disabled=!!issue&&!active
+    btn.setAttribute('aria-label',btn.textContent+' · '+p.name)
+    btn.onclick=()=>choose(slot,active?null:p.id)
+   }
+  }
+  if(!panel.children.length)node(panel,'p','No matching products. Try another name or category.')
+ }
+ input.oninput=filter.onchange=draw
+ draw()
+}
+
