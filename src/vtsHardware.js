@@ -20,6 +20,14 @@ export function vtsHardwareLines(build){
   return Object.hasOwn(options,sku)?[options[sku]+' (pair) · '+sku]:[]
  })
 }
+export function vtsHardwareNotice(build){
+ if(build.picks?.[0]!=='vts')return ''
+ const latch=build.vtsHardware?.latch
+ if(!latch)return 'Required hardware missing. Choose a VTS latch pair in Parts.'
+ if(latch.startsWith('30010'))return 'Required separately. Add horizontal hitch pins that match the rack hole size.'
+ return 'Front-hole hooks require front-facing holes and compatible hook tips.'
+}
+
 export function validVtsHardware(value){
  return value===undefined||!!value&&typeof value==='object'&&!Array.isArray(value)&&
   Object.entries(value).every(([group,sku])=>Object.hasOwn(vtsHardware,group)&&Object.hasOwn(vtsHardware[group],sku))

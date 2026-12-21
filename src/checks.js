@@ -1,16 +1,35 @@
 import {vtsHardwareLines} from './vtsHardware.js'
 import {listings} from './listings.js'
-import {parts} from './model.js'
+import {mm,parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
+export function targetPost(b){
+ return b.required??(b.picks?.[0]==='vts'&&Object.keys(b.mounts).length===1?mm(3):undefined)
+}
+export function needsSeparatePinCheck(b){
+ const onlyStandardVts=b.picks?.[0]==='vts'&&Object.keys(b.mounts).length===1
+ return !onlyStandardVts||!b.vtsHardware?.latch?.startsWith('30009')
+}
 export function assess(b,rules={},hits=collisions(b,rules),unit=1){
  const issues=[],missing=[],m=b.mounts
  const format=n=>Number((n/unit).toFixed(2))+(unit===1?' mm':' in')
  if(!Object.keys(m).length)return ['Insufficient information','Select an attachment.']
  const unsupported=b.posts!==6&&(3 in m||6 in m)
- if(!b.hole||!b.pin||!b.required)missing.push('Enter hole, pin and required post dimensions.')
- if(b.pin&&b.hole&&b.pin>b.hole)issues.push('Pin exceeds hole diameter.')
- else if(b.pin&&b.hole&&b.hole-b.pin+.0001<(rules.clearance??0))issues.push('Hole minus pin diameter below configured minimum.')
- if(b.required&&Math.abs(b.required-b.s)>.001)issues.push('Post size differs from target.')
+ const target=targetPost(b)
+ const standardVts=b.picks?.[0]==='vts'
+ const latch=standardVts?b.vtsHardware?.latch:undefined
+ const frontHole=latch?.startsWith('30009')
+ const onlyVts=standardVts&&Object.keys(m).length===1
+ const checkPin=needsSeparatePinCheck(b)
+ if(standardVts&&!latch)missing.push('Choose the VTS latch pair in Parts.')
+ if(!b.hole)missing.push('Enter the rack hole diameter.')
+ if(checkPin&&!b.pin&&(!onlyVts||latch))missing.push(latch?.startsWith('30010')?
+  'Enter the measured diameter of the separate horizontal hitch pin.':'Enter the measured pin diameter.')
+ if(frontHole&&b.hole&&![1,.75,.625].some(size=>Math.abs(b.hole-mm(size))<.05))
+  issues.push('Front-hole VTS hooks require 1, ¾ or ⅝ in front-facing holes.')
+ if(!target)missing.push('Enter the required post size.')
+ if(checkPin&&b.pin&&b.hole&&b.pin>b.hole)issues.push('Pin exceeds hole diameter.')
+ else if(checkPin&&b.pin&&b.hole&&b.hole-b.pin+.0001<(rules.clearance??0))issues.push('Hole minus pin diameter below configured minimum.')
+ if(target&&Math.abs(target-b.s)>.001)issues.push('Post size differs from target.')
  for(const [id,y] of Object.entries(m)){
   const issue=pinIssue(b,Number(id),y)
   if(issue)issues.push(parts[id]+' · '+issue)

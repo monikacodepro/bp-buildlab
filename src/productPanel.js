@@ -1,6 +1,7 @@
 import iso from './product-images/iso.jpg?inline'
 import vts from './product-images/vts.jpg?inline'
 import lite from './product-images/lite.jpg?inline'
+import {vtsHardwareNotice} from './vtsHardware.js'
 import {repReference} from './model.js'
 import {inventory,fitProduct,source,usd,estimate} from './listings.js'
 const photos={iso,vts,lite}
@@ -20,6 +21,10 @@ export function productPanel(b,entries,choose){
   node(box,'b','Estimated attachments · '+usd(quote.subtotalCents))
   for(const row of quote.rows){
    node(box,'div',row.mount+' · '+row.name+' · '+(row.issue||usd(row.cents)),row.issue?'problem':'')
+  }
+  const hardwareNotice=vtsHardwareNotice(b)
+  if(id==='reviewEstimate'&&hardwareNotice){
+   node(box,'div',hardwareNotice,hardwareNotice.startsWith('Required')?'problem':'muted')
   }
   node(box,'div',quote.unpriced+' unpriced, including the rack. USD before tax and shipping.','muted')
  }

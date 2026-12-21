@@ -21,6 +21,7 @@ export function cartUI(read,settings=()=>[]){
  const key='bp-local-cart-v1'
  let rows=JSON.parse(localStorage.getItem(key)||'[]')
  function render(){
+ el('clearCart').hidden=!rows.length
  const panel=el('basketRows')
  panel.replaceChildren()
  for(const item of rows){
@@ -67,6 +68,11 @@ export function cartUI(read,settings=()=>[]){
  el('basket').showModal()
  }
  el('viewLocal').onclick=()=>{render();el('basket').showModal()}
+ el('clearCart').onclick=()=>{
+ rows=[]
+ render()
+ el('closeCart').focus()
+ }
  el('closeCart').onclick=()=>el('basket').close()
  render()
 }

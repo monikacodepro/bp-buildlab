@@ -1,4 +1,4 @@
-import {vtsHardware} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareNotice} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -9,7 +9,7 @@ import {workouts,setupWorkout} from './workouts.js'
 import {modelBounds,moveExercise,exerciseView} from './scene.js'
 let conflicts=[],bounds=[],motion=[]
 import {catalog,applyCatalog} from './admin.js'
-import {assess,lines} from './checks'
+import {assess,lines,needsSeparatePinCheck,targetPost} from './checks'
 import {library} from './library'
 let clearVersion
 import {routes,cableReport,motionCheck} from './routes'
@@ -97,19 +97,23 @@ function fit(){
  const panel=el('measure')
  panel.replaceChildren()
  for(const [k,label,max] of [['hole','Hole diameter',3],['pin','Pin diameter',3],['required','Target post',6],['gap','Min. gap',12],['pinPitch','Pin spacing',24],['travel','Lift distance',100],['plate','Plate diameter',30],['thickness','Loaded width',15],['swing','Lever swing',90]]){
+ if(k==='pin'&&!needsSeparatePinCheck(b))continue
  const row=document.createElement('label'),input=document.createElement('input')
+ const fieldLabel=k==='pin'&&b.picks?.[0]==='vts'&&b.vtsHardware?.latch?.startsWith('30010')?
+  'Measured hitch pin diameter':label
  input.type='number'
  input.step='any'
  input.min=0
  input.max=k==='swing'?90:fmt(mm(max))
  input.placeholder='Unknown'
- if(b[k]!=null)input.value=k==='swing'?b[k]:fmt(b[k])
+ const value=k==='required'?targetPost(b):b[k]
+ if(value!=null)input.value=k==='swing'?value:fmt(value)
  input.onchange=()=>{
  if(!input.reportValidity())return
  b[k]=input.value===''?null:Number((+input.value*(k==='swing'?1:unit)).toFixed(3))
  render()
  }
- row.append(label+' ('+(k==='swing'?'°':unit===1?'mm':'in')+')',input)
+ row.append(fieldLabel+' ('+(k==='swing'?'°':unit===1?'mm':'in')+')',input)
  panel.append(row)
  }
  bounds=modelBounds(b)
@@ -174,11 +178,14 @@ el('cart').onclick=()=>{
   return [name,quantity,quantity-priced.length,priced.length?(amount/100).toFixed(2):'']
  })
  const quote=value=>'"'+String(value).replaceAll('"','""')+'"'
- const csv=[
+ const csvRows=[
   ['Part','Quantity','Unpriced quantity','Estimated amount (USD)'],
   ...rows,
   ['Estimated subtotal before tax and shipping','',pricing.unpriced,(pricing.subtotalCents/100).toFixed(2)]
- ].map(row=>row.map(quote).join(',')).join('\r\n')
+ ]
+ const hardwareNotice=vtsHardwareNotice(b)
+ if(hardwareNotice)csvRows.push(['VTS hardware note: '+hardwareNotice,'','',''])
+ const csv=csvRows.map(row=>row.map(quote).join(',')).join('\r\n')
  downloadBuildFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
 }
 el('exportBuild').onclick=()=>{
@@ -382,10 +389,7 @@ function render(){
    hardware.append(label)
   }
   const note=document.createElement('p')
-  const latch=b.vtsHardware?.latch
-  note.textContent=!latch?'Choose a latch pair to complete the hardware list.':
-   latch.startsWith('30010')?'Hitch-pin hooks require separate rack-matched horizontal hitch pins.':
-   'Front-hole hooks require front-facing holes and compatible hook tips.'
+  note.textContent=vtsHardwareNotice(b)
   hardware.append(note)
  }
  productPanel(b,catalog.listings,(slot,id)=>{
