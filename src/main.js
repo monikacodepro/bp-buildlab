@@ -1,3 +1,4 @@
+import {vtsHardware} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -357,6 +358,35 @@ function render(){
  field(panel,'Z · from back',stack.z,{min:0,max:b.front+b.rear},v=>stack.z=v)
  field(panel,'Rotation (°)',stack.angle,[0,90],v=>stack.angle=v,1)
  }
+ }
+ const hardware=el('vtsHardware')
+ hardware.replaceChildren()
+ if(b.picks?.[0]==='vts'){
+  const title=document.createElement('h3')
+  title.textContent='Standard VTS hardware'
+  hardware.append(title)
+  for(const [group,options] of Object.entries(vtsHardware)){
+   const label=document.createElement('label')
+   label.textContent=group==='latch'?'Required latch pair':'Optional weight horns'
+   const select=document.createElement('select')
+   select.add(new Option(group==='latch'?'Choose latch pair':'None',''))
+   for(const [sku,name] of Object.entries(options))select.add(new Option(name+' · '+sku,sku))
+   select.value=b.vtsHardware?.[group]??''
+   select.onchange=()=>{
+    b.vtsHardware??={}
+    if(select.value)b.vtsHardware[group]=select.value
+    else delete b.vtsHardware[group]
+    render()
+   }
+   label.append(select)
+   hardware.append(label)
+  }
+  const note=document.createElement('p')
+  const latch=b.vtsHardware?.latch
+  note.textContent=!latch?'Choose a latch pair to complete the hardware list.':
+   latch.startsWith('30010')?'Hitch-pin hooks require separate rack-matched horizontal hitch pins.':
+   'Front-hole hooks require front-facing holes and compatible hook tips.'
+  hardware.append(note)
  }
  productPanel(b,catalog.listings,(slot,id)=>{
   if(!(slot in m)){

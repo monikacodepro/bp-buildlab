@@ -1,3 +1,4 @@
+import {vtsHardwareLines} from './vtsHardware.js'
 import {listings} from './listings.js'
 import {parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
@@ -35,6 +36,7 @@ export function lines(b){
  if(selected){add(selected.name);continue}
  add([3,6].includes(id)?'Stack '+b.stacks[id===3?1:0].load+' lb':parts[i].replace(/^(Left|Right) /,''))
  }
+ for(const name of vtsHardwareLines(b))add(name)
  return [...counts].map(([name,quantity])=>({name,quantity}))
 }
 

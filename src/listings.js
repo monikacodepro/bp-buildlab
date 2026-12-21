@@ -1,3 +1,4 @@
+import {vtsHardwareLines} from './vtsHardware.js'
 import {mm,parts,repReference} from './model.js'
 
 // Storefront snapshot. Prices are USD cents, never checkout authorization.
@@ -46,6 +47,6 @@ export function estimate(b,entries){
  }
  const priced=rows.filter(r=>r.cents!==null)
  return {currency:'USD',basis:'Product estimates only. Excludes unmapped items, tax and shipping.',rows,
-  subtotalCents:priced.reduce((n,r)=>n+r.cents,0),unpriced:1+Object.keys(b.mounts).length-priced.length}
+  subtotalCents:priced.reduce((n,r)=>n+r.cents,0),unpriced:1+Object.keys(b.mounts).length+vtsHardwareLines(b).length-priced.length}
 }
 

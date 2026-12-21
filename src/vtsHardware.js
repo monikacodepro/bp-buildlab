@@ -1,0 +1,26 @@
+// Compatibility matrix BP-VTS-002–004 and MNT-001, MNT-003–005.
+export const vtsHardware={
+ latch:{
+  '30009S':'Front-hole latch hooks, 28–30 mm bar',
+  '30009L':'Front-hole latch hooks, 50 mm bar',
+  '30010CS':'Curved hitch-pin latch hooks, 28–30 mm bar',
+  '30010CL':'Curved hitch-pin latch hooks, 50 mm bar',
+  '30010S':'Straight hitch-pin latch hooks, 28–30 mm bar',
+  '30010L':'Straight hitch-pin latch hooks, 50 mm bar'
+ },
+ horns:{
+  '3000WH9':'9-inch weight horns',
+  '3000WH12':'12-inch weight horns'
+ }
+}
+export function vtsHardwareLines(build){
+ if(build.picks?.[0]!=='vts')return []
+ return Object.entries(vtsHardware).flatMap(([group,options])=>{
+  const sku=build.vtsHardware?.[group]
+  return Object.hasOwn(options,sku)?[options[sku]+' (pair) · '+sku]:[]
+ })
+}
+export function validVtsHardware(value){
+ return value===undefined||!!value&&typeof value==='object'&&!Array.isArray(value)&&
+  Object.entries(value).every(([group,sku])=>Object.hasOwn(vtsHardware,group)&&Object.hasOwn(vtsHardware[group],sku))
+}
