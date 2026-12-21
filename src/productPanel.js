@@ -1,6 +1,7 @@
 import iso from './product-images/iso.jpg?inline'
 import vts from './product-images/vts.jpg?inline'
 import lite from './product-images/lite.jpg?inline'
+import {repReference} from './model.js'
 import {inventory,fitProduct,source,usd,estimate} from './listings.js'
 const photos={iso,vts,lite}
 const el=id=>document.getElementById(id)
@@ -45,6 +46,12 @@ export function productPanel(b,entries,choose){
    node(info,'div',usd(p.cents)+' · '+p.post+'×'+p.post+' in','rate')
    node(info,'div',p.description)
    node(info,'div',(p.sku?'SKU '+p.sku+' · ':'')+'Variant '+p.variant,'muted')
+   if(p.id==='vts'&&b.name===repReference){
+    node(info,'div','Matrix base SKU '+p.baseSku+' · Install over the top of the uprights. Requires compatible VTS latch hooks and tips. Maximum inside width is 43 in. Installation and travel depend on the actual hardware.','muted')
+   }
+   if(p.id==='vts'&&b.name==='REP Ares 2.0'){
+    node(info,'div','Ares clearance unverified. On PR-5000 with Ares, place the VTS above the trainer trolley with the latch facing into the rack.','muted')
+   }
    const issue=fitProduct(p,b)
    if(issue)node(card,'div',issue,'problem')
    const actions=node(card,'div','','productActions')

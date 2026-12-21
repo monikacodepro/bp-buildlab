@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {defaults,presets,snap,warnings,mm} from './model.js'
-for(const name of Object.keys(presets)){
+for(const name of Object.keys(presets).filter(name=>!presets[name].referenceOnly)){
  const b=defaults(name)
  assert.deepEqual(warnings(b),[])
  assert.equal(b.posts,6)
@@ -16,7 +16,7 @@ for(const name of Object.keys(presets)){
 }
 
 import {routes} from './routes.js'
-for(const name of Object.keys(presets)){
+for(const name of Object.keys(presets).filter(name=>!presets[name].referenceOnly)){
  const b=defaults(name)
  assert.equal(routes(b).paths.length,2)
  delete b.mounts[5]

@@ -6,7 +6,7 @@ import {routes} from './src/routes.js'
 import {exercisePlan,exerciseFrame} from './src/exercise.js'
 
 test('each exercise fits both standard racks and preserves the source',()=>{
- for(const name of Object.keys(presets))for(const item of workouts){
+ for(const name of Object.keys(presets).filter(name=>!presets[name].referenceOnly))for(const item of workouts){
   const original=defaults(name),before=structuredClone(original)
   const {build,error}=setupWorkout(original,item)
   assert.ok(build,error)

@@ -1,4 +1,5 @@
 import {estimate,usd} from './listings.js'
+import {presets} from './model.js'
 import {lines} from './checks.js'
 // Only exact configuration mappings are eligible for a Shopify payload.
 export const variants={}
@@ -55,7 +56,8 @@ export function cartUI(read,settings=()=>[]){
  }
  el('addLocal').onclick=()=>{
  const build=read(),quote=estimate(build,settings())
- for(const item of products(build)){
+ const items=products(build)
+ for(const item of presets[build.name]?.referenceOnly?items.slice(1):items){
  item.estimateCents=quote.rows.find(row=>row.name===item.name)?.cents??null
  const found=rows.find(r=>r.key===item.key&&(r.estimateCents??null)===item.estimateCents)
  if(found)found.quantity+=item.quantity

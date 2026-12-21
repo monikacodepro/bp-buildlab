@@ -1,10 +1,10 @@
-import {mm,parts} from './model.js'
+import {mm,parts,repReference} from './model.js'
 
 // Storefront snapshot. Prices are USD cents, never checkout authorization.
 // Model slots match the existing 3D publisher. Both Isolators use the same family photo.
 export const listings=[
  {id:'vts',name:'VTS Rack Attachment (pair)',group:'VTS',slots:[0],post:3,cents:89900,
-  handle:'vts-rack-attachment-pair-11',variant:'42077926293619',image:'vts',
+  handle:'vts-rack-attachment-pair-11',variant:'42077926293619',image:'vts',baseSku:'30001',
   description:'Roller carriages for a guided barbell. Front-hole latch, 28–30 mm bar.'},
  {id:'lite',name:'VTS Lite (pair)',group:'VTS',slots:[0],post:3,cents:59900,
   handle:'vts-lite-rack-attachment-pair-1',variant:'42077913153651',image:'lite',
@@ -29,6 +29,7 @@ export function fitProduct(p,b){
  const near=(value,inches)=>Math.abs(value-mm(inches))<.05
  if(p.hidden)return 'Listing disabled locally'
  if(!near(b.s,p.post))return 'Check post size · requires nominal '+p.post+' in square'
+ if(p.id==='vts'&&b.name===repReference&&(!near(b.hole,1)||!near(b.pitch,2)))return 'PR-5000 reference requires 1 in holes and 2 in spacing'
  if(p.group==='VTS'){
   if(b.width>mm(43)+.05)return 'Above the tested 43 in inside width'
   if(b.hole&&![1,.75,.625].some(n=>near(b.hole,n)))return 'Check hole size · 1, ¾ or ⅝ in'

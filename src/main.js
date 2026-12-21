@@ -53,6 +53,7 @@ function field(parent,label,value,options,change,scale=unit){
  }
  row.append(label,input)
  parent.append(row)
+ return input
 }
 let workout,exerciseBuild,once=false,reps=0
 const past=[],future=[]
@@ -279,6 +280,12 @@ function paintBuild(m,preview,progress=0,exercise=null){
  const inches=v=>v/inch
  draw([inches(b.h),inches(b.width+2*b.s),inches(b.front+(b.posts===6?b.rear+3*b.s:b.posts===4?2*b.s:0)),inches(b.s),inches(b.pitch),b.posts,inches(b.rear)],Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths,{exercise,trail:exercise&&workout?{mode:b.route,vertical:b.route==='lat',distance:inches(Math.min(requested,plan.max))}:null,cableDiameter:preview.diameter,guide:!exercise&&!progress&&focusId!=null?guide:null,hits:!exercise&&el('highlight').checked?conflicts:[],swing:(b.swing||0)*progress,plate:inches(b.plate||0),thickness:inches(b.thickness||0)})
 }
+const widthWarning=el('vtsWidthWarning')
+function updateWidthWarning(width){
+ widthWarning.hidden=!(width>mm(43)+.05)
+ const message=widthWarning.hidden?'':'VTS cannot fit this rack width. Maximum inside width is 43 in.'
+ if(widthWarning.textContent!==message)widthWarning.textContent=message
+}
 function render(){
  stopRep()
  if(!(focusId in b.mounts))focusId=undefined
@@ -296,19 +303,23 @@ function render(){
  const fields=el('fields')
  fields.replaceChildren()
  function dim(k,label,min,max,choices){
- field(fields,label,b[k],choices?.map(mm)??{min:mm(min),max:mm(max)},v=>{
+ return field(fields,label,b[k],choices?.map(mm)??{min:mm(min),max:mm(max)},v=>{
  b[k]=v
- if(!choices)b.name=custom
+ if(!choices&&!(spec?.referenceOnly&&k==='width'))b.name=custom
  })
  }
  dim('h','Upright height',60,120,spec?.height)
- dim('width','Inside width',30,80)
+ const widthInput=dim('width','Inside width',30,80)
+ widthInput.parentElement.after(widthWarning)
+ widthInput.setAttribute('aria-describedby',widthWarning.id)
+ widthInput.oninput=()=>updateWidthWarning(widthInput.valueAsNumber*unit)
+ updateWidthWarning(b.width)
  dim('front',b.posts===2?'Foot depth':'Front bay',12,90,spec?.front)
  if(b.posts===6)dim('rear','Rear bay',10,48,spec&&[spec.rear])
  dim('s','Post size',2,4)
  dim('pitch','Hole spacing',1,4)
- el('posts').replaceChildren(...[2,4,6].map(n=>button(n,n===b.posts,()=>{if(n!==b.posts)b.name=custom;b.posts=n;render()})))
- el('source').textContent=(spec?'Rev C · p. 1 · Nominal dimensions. '+(spec.width===41?'REP post and pitch estimated. ':'Overall height '+fmt(b.h+mm(1.5))+' '+u+'. '):'Custom dimensions. ')+'Bay depths shown as clear spans. Editing fixed dimensions creates a custom rack.'
+ el('posts').replaceChildren(...(spec?.referenceOnly?[4,6]:[2,4,6]).map(n=>button(n,n===b.posts,()=>{if(n!==b.posts&&!spec?.referenceOnly)b.name=custom;b.posts=n;render()})))
+ el('source').textContent=spec?.referenceOnly?'Reference rack · Equipment matrix REF-RACK-001. Dimensions are nominal. The 6-post preview uses a 16 in rear bay pending confirmation. Rack excluded from cart.' +(b.width!==mm(spec.width)?' Inside width edited. The reference width is 41 in.':'')+'':(spec?'Rev C · p. 1 · Nominal dimensions. '+(spec.width===41?'REP post and pitch estimated. ':'Overall height '+fmt(b.h+mm(1.5))+' '+u+'. '):'Custom dimensions. ')+'Bay depths shown as clear spans. Editing fixed dimensions creates a custom rack.'
  const panel=el('parts')
  panel.replaceChildren()
  const selected=[]

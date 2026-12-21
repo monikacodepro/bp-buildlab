@@ -60,3 +60,15 @@ test('reviewer product overrides persist separately from saved builds',t=>{
  assert.equal(estimate(example(),read()).subtotalCents,269898)
 })
 
+
+test('PR-5000 reference starts bare and supports the standard VTS conditions',async()=>{
+ const {defaults,repReference,mm}=await import('./src/model.js')
+ const {fitProduct,listings}=await import('./src/listings.js')
+ const rack=defaults(repReference)
+ assert.equal(rack.posts,4)
+ assert.deepEqual(rack.mounts,{})
+ const vts=listings.find(item=>item.id==='vts')
+ assert.equal(fitProduct(vts,rack),'')
+ assert.ok(fitProduct(vts,{...rack,hole:mm(.75)}))
+ assert.ok(fitProduct(vts,{...rack,width:mm(44)}))
+})
