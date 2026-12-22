@@ -184,7 +184,7 @@ el('cart').onclick=()=>{
  const csvRows=[
   ['Part','Quantity','Unpriced quantity','Estimated amount (USD)','SKU'],
   ...rows,
-  ['Estimated subtotal before tax and shipping','',pricing.unpriced,(pricing.subtotalCents/100).toFixed(2),'']
+  ['Estimated subtotal before tax and shipping','',pricing.unpriced,pricing.rows.some(row=>row.cents!==null)?(pricing.subtotalCents/100).toFixed(2):'','']
  ]
  const hardwareNotice=vtsHardwareNotice(b)
  const perchNotice=vtsPerchNotice(b)

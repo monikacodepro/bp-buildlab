@@ -6,6 +6,8 @@ import {lines} from './checks.js'
 import {repReference} from './model.js'
 import {inventory,fitProduct,source,usd,estimate} from './listings.js'
 const photos={iso,vts,lite}
+const aresPlacement='On a PR-5000 with Ares, the matrix specifies placing the standard VTS above the Ares trolley with the VTS latch facing into the rack.'
+const aresClearance='The trolleys cannot pass on the same upright. Full VTS travel and loaded-plate clearance are unverified.'
 const el=id=>document.getElementById(id)
 function node(parent,type,text,cls=''){
  const item=document.createElement(type)
@@ -19,9 +21,15 @@ export function productPanel(b,entries,choose){
  for(const id of ['partsEstimate','reviewEstimate']){
   const box=el(id)
   box.replaceChildren()
-  node(box,'b','Estimated attachments · '+usd(quote.subtotalCents))
+  const hasPrices=quote.rows.some(row=>row.cents!==null)
+  node(box,'b',hasPrices?'Estimated attachments · '+usd(quote.subtotalCents):'No priced attachments in this build')
   for(const row of quote.rows){
    node(box,'div',row.mount+' · '+row.name+' · '+(row.issue||usd(row.cents)),row.issue?'problem':'')
+  }
+  if(id==='reviewEstimate'&&b.name==='REP Ares 2.0'){
+   node(box,'b','VTS with Ares · Placement guidance')
+   node(box,'div',aresPlacement)
+   node(box,'div',aresClearance,'muted')
   }
   const hardwareNotice=vtsHardwareNotice(b)
   if(id==='reviewEstimate'&&hardwareNotice){
@@ -74,7 +82,7 @@ export function productPanel(b,entries,choose){
     node(info,'div','Matrix base SKU '+p.baseSku+' · Install over the top of the uprights. Requires compatible VTS latch hooks and tips. Maximum inside width is 43 in. Installation and travel depend on the actual hardware.','muted')
    }
    if(p.id==='vts'&&b.name==='REP Ares 2.0'){
-    node(info,'div','Ares clearance unverified. On PR-5000 with Ares, place the VTS above the trainer trolley with the latch facing into the rack.','muted')
+    node(info,'div',aresPlacement+' '+aresClearance,'muted')
    }
    const issue=fitProduct(p,b)
    if(issue)node(card,'div',issue,'problem')
