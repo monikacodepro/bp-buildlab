@@ -11,14 +11,41 @@ export const vtsHardware={
  horns:{
   '3000WH9':'9-inch weight horns',
   '3000WH12':'12-inch weight horns'
+ },
+ handles:{'30007':'ISO Handles Attachment'},
+ perch:{
+  '3000VTSD':'Trolley Perches',
+  '3000VTSSA':'Trolley Perches with Shock Absorbers'
  }
 }
 export function vtsHardwareLines(build){
  if(build.picks?.[0]!=='vts')return []
  return Object.entries(vtsHardware).flatMap(([group,options])=>{
   const sku=build.vtsHardware?.[group]
+  if(group==='perch'&&Object.hasOwn(options,sku)){
+   const perches=Array(2).fill('Trolley Perch (single) · 3000VTSD')
+   if(sku==='3000VTSSA')perches.push(...Array(2).fill('Shock Absorber (single) · 3000VTSSA'))
+   return perches
+  }
   return Object.hasOwn(options,sku)?[options[sku]+' (pair) · '+sku]:[]
  })
+}
+export function vtsHandlesNotice(build){
+ if(build.picks?.[0]!=='vts'||build.vtsHardware?.handles!=='30007')return ''
+ const {latch,horns}=build.vtsHardware
+ const requirements=[]
+ if(!latch||latch.endsWith('L'))requirements.push('choose a 28–30 mm latch pair')
+ if(!horns)requirements.push('choose 9-inch or 12-inch VTS weight horns for plate loading')
+ if(requirements.length)return 'ISO Handles: '+requirements.join(' and ')+'.'
+ return 'ISO Handles use a 28.5 mm shaft, one handle per standard VTS trolley. Motion clearance is unverified.'
+}
+
+export function vtsPerchNotice(build){
+ if(build.picks?.[0]!=='vts'||!build.vtsHardware?.perch)return ''
+ const absorber=build.vtsHardware.perch==='3000VTSSA'
+ return (absorber?'Two perches and two shock absorbers raise':'Two perches raise')+
+  ' the lowest resting height by '+(absorber?'4¼':'2⅞')+
+  ' in. Requires 3×3 uprights. '+(absorber?'Spring compression under load is unverified.':'')
 }
 export function vtsHardwareNotice(build){
  if(build.picks?.[0]!=='vts')return ''

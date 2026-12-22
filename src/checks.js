@@ -20,6 +20,11 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
  const frontHole=latch?.startsWith('30009')
  const onlyVts=standardVts&&Object.keys(m).length===1
  const checkPin=needsSeparatePinCheck(b)
+ const scopeNotes=standardVts?[
+  'Operating clearance: physical clearance and full travel are unverified.',
+  'Structural suitability: load capacity and rack stability are unverified.'
+ ]:[]
+ if(standardVts&&b.width>mm(43)+.05)issues.push('Standard VTS exceeds its 43 in maximum inside rack width.')
  if(standardVts&&!latch)missing.push('Choose the VTS latch pair in Parts.')
  if(!b.hole)missing.push('Enter the rack hole diameter.')
  if(checkPin&&!b.pin&&(!onlyVts||latch))missing.push(latch?.startsWith('30010')?
@@ -40,10 +45,10 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
   const detail=hit.distance<-.001?'overlap '+format(-hit.distance):'gap '+format(Math.max(0,hit.distance))+' below '+format(Math.max(b.gap||0,rules.gap||0))
   issues.push(hit.state+' · '+hit.pair+' · '+detail)
  }
- if(unsupported)return ['Unsupported configuration','Stacks require the six-post layout.',...issues,...missing]
- if(issues.length)return ['Interference',...issues,...missing]
- if(missing.length)return ['Insufficient information',...missing]
- return ['Dimensional fit within modeled scope','No conflicts in the evaluated envelopes.']
+ if(unsupported)return ['Unsupported configuration','Stacks require the six-post layout.',...issues,...missing,...scopeNotes]
+ if(issues.length)return ['Interference',...issues,...missing,...scopeNotes]
+ if(missing.length)return ['Insufficient information',...missing,...scopeNotes]
+ return ['Dimensional fit within modeled scope','No conflicts in the evaluated envelopes.',...scopeNotes]
 }
 export function lines(b){
  const counts=new Map()

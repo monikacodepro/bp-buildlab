@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareNotice} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -184,6 +184,10 @@ el('cart').onclick=()=>{
   ['Estimated subtotal before tax and shipping','',pricing.unpriced,(pricing.subtotalCents/100).toFixed(2)]
  ]
  const hardwareNotice=vtsHardwareNotice(b)
+ const perchNotice=vtsPerchNotice(b)
+ const handlesNotice=vtsHandlesNotice(b)
+ if(handlesNotice)csvRows.push(['VTS handles note: '+handlesNotice,'','',''])
+ if(perchNotice)csvRows.push(['VTS trolley support note: '+perchNotice,'','',''])
  if(hardwareNotice)csvRows.push(['VTS hardware note: '+hardwareNotice,'','',''])
  const csv=csvRows.map(row=>row.map(quote).join(',')).join('\r\n')
  downloadBuildFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
@@ -374,7 +378,7 @@ function render(){
   hardware.append(title)
   for(const [group,options] of Object.entries(vtsHardware)){
    const label=document.createElement('label')
-   label.textContent=group==='latch'?'Required latch pair':'Optional weight horns'
+   label.textContent={latch:'Required latch pair',horns:'Optional weight horns',handles:'Optional handles',perch:'Optional trolley supports'}[group]
    const select=document.createElement('select')
    select.add(new Option(group==='latch'?'Choose latch pair':'None',''))
    for(const [sku,name] of Object.entries(options))select.add(new Option(name+' · '+sku,sku))
@@ -391,6 +395,18 @@ function render(){
   const note=document.createElement('p')
   note.textContent=vtsHardwareNotice(b)
   hardware.append(note)
+  const handlesNotice=vtsHandlesNotice(b)
+  if(handlesNotice){
+   const handlesNote=document.createElement('p')
+   handlesNote.textContent=handlesNotice
+   hardware.append(handlesNote)
+  }
+  const perchNotice=vtsPerchNotice(b)
+  if(perchNotice){
+   const perchNote=document.createElement('p')
+   perchNote.textContent=perchNotice
+   hardware.append(perchNote)
+  }
  }
  productPanel(b,catalog.listings,(slot,id)=>{
   if(!(slot in m)){

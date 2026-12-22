@@ -1,7 +1,8 @@
 import iso from './product-images/iso.jpg?inline'
 import vts from './product-images/vts.jpg?inline'
 import lite from './product-images/lite.jpg?inline'
-import {vtsHardwareNotice} from './vtsHardware.js'
+import {vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice} from './vtsHardware.js'
+import {lines} from './checks.js'
 import {repReference} from './model.js'
 import {inventory,fitProduct,source,usd,estimate} from './listings.js'
 const photos={iso,vts,lite}
@@ -26,7 +27,25 @@ export function productPanel(b,entries,choose){
   if(id==='reviewEstimate'&&hardwareNotice){
    node(box,'div',hardwareNotice,hardwareNotice.startsWith('Required')?'problem':'muted')
   }
+  const handlesNotice=vtsHandlesNotice(b)
+  if(id==='reviewEstimate'&&handlesNotice)
+   node(box,'div',handlesNotice,handlesNotice.startsWith('ISO Handles:')?'problem':'muted')
+  const perchNotice=vtsPerchNotice(b)
+  if(id==='reviewEstimate'&&perchNotice)node(box,'div',perchNotice,'muted')
   node(box,'div',quote.unpriced+' unpriced, including the rack. USD before tax and shipping.','muted')
+  if(id==='reviewEstimate'&&quote.unpriced){
+   const remainingPrices=new Map()
+   for(const row of quote.rows){
+    if(row.cents!==null)remainingPrices.set(row.name,(remainingPrices.get(row.name)??0)+1)
+   }
+   const details=node(box,'details','')
+   node(details,'summary','See unpriced parts')
+   const list=node(details,'ul','')
+   for(const {name,quantity} of lines(b)){
+    const unpriced=quantity-(remainingPrices.get(name)??0)
+    if(unpriced>0)node(list,'li',unpriced+' × '+name)
+   }
+  }
  }
  for(const row of quote.rows){
   const btn=el('parts').querySelector('[data-slot="'+row.slot+'"]')

@@ -72,3 +72,23 @@ test('PR-5000 reference starts bare and supports the standard VTS conditions',as
  assert.ok(fitProduct(vts,{...rack,hole:mm(.75)}))
  assert.ok(fitProduct(vts,{...rack,width:mm(44)}))
 })
+
+test('attached VTS is checked again after its rack width changes',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+
+ const [initial,...scope]=assess(build,{},[])
+ assert.equal(initial,'Dimensional fit within modeled scope')
+ assert.match(scope.join(' '),/Operating clearance:.*unverified/)
+ assert.match(scope.join(' '),/Structural suitability:.*unverified/)
+
+ build.width=mm(43)
+ assert.equal(assess(build,{},[])[0],initial)
+ build.width=mm(44)
+ const [overLimit,...notes]=assess(build,{},[])
+ assert.equal(overLimit,'Interference')
+ assert.match(notes.join(' '),/43 in maximum inside rack width/)
+})
