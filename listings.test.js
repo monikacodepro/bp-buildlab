@@ -92,3 +92,33 @@ test('attached VTS is checked again after its rack width changes',async()=>{
  assert.equal(overLimit,'Interference')
  assert.match(notes.join(' '),/43 in maximum inside rack width/)
 })
+
+test('FitCheck flags missing horns and a 50 mm latch for ISO Handles',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009L',handles:'30007'}
+ const result=assess(build,{},[])
+ assert.equal(result[0],'Interference')
+ assert.match(result.join(' '),/28–30 mm VTS latch/)
+ assert.match(result.join(' '),/Select VTS weight horns/)
+ build.vtsHardware.latch='30009S'
+ build.vtsHardware.horns='3000WH9'
+ assert.equal(assess(build,{},[])[0],'Dimensional fit within modeled scope')
+})
+
+test('loaded width is screened against the chosen VTS horn length',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',horns:'3000WH9'}
+ build.plate=mm(17)
+ build.thickness=mm(10)
+ assert.match(assess(build,{},[]).join(' '),/exceeds the selected 9 in horn/)
+ build.vtsHardware.horns='3000WH12'
+ assert.equal(assess(build,{},[])[0],'Dimensional fit within modeled scope')
+ build.thickness=mm(12.1)
+ assert.match(assess(build,{},[]).join(' '),/exceeds the selected 12 in horn/)
+})

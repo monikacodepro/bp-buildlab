@@ -26,6 +26,10 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
  ]:[]
  if(standardVts&&b.width>mm(43)+.05)issues.push('Standard VTS exceeds its 43 in maximum inside rack width.')
  if(standardVts&&!latch)missing.push('Choose the VTS latch pair in Parts.')
+ if(standardVts&&b.vtsHardware?.handles==='30007'){
+  if(latch?.endsWith('L'))issues.push('ISO Handles require a 28–30 mm VTS latch pair.')
+  if(!b.vtsHardware.horns)missing.push('Select VTS weight horns to complete the ISO Handles plate-loading setup.')
+ }
  if(!b.hole)missing.push('Enter the rack hole diameter.')
  if(checkPin&&!b.pin&&(!onlyVts||latch))missing.push(latch?.startsWith('30010')?
   'Enter the measured diameter of the separate horizontal hitch pin.':'Enter the measured pin diameter.')
@@ -40,7 +44,13 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
   if(issue)issues.push(parts[id]+' · '+issue)
  }
  if(0 in m&&!!b.plate!==!!b.thickness)missing.push('Enter both plate diameter and loaded width.')
- if(0 in m&&b.thickness>241.3)issues.push('Loaded width exceeds the modeled horn length.')
+ const selectedHorn=standardVts?b.vtsHardware?.horns:undefined
+ const hornLength=selectedHorn==='3000WH9'?9:selectedHorn==='3000WH12'?12:9.5
+ if(0 in m&&b.thickness>mm(hornLength)){
+  issues.push(selectedHorn?
+   'Loaded width per horn exceeds the selected '+hornLength+' in horn length.':
+   'Loaded width exceeds the modeled horn length.')
+ }
  for(const hit of hits){
   const detail=hit.distance<-.001?'overlap '+format(-hit.distance):'gap '+format(Math.max(0,hit.distance))+' below '+format(Math.max(b.gap||0,rules.gap||0))
   issues.push(hit.state+' · '+hit.pair+' · '+detail)

@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -172,23 +172,26 @@ el('highlight').onchange=previewLift
 el('lift').oninput=previewLift
 el('cart').onclick=()=>{
  const pricing=estimate(b,catalog.listings)
+ const hardwareNames=new Set(vtsHardwareLines(b))
  const rows=lines(b).map(({name,quantity})=>{
   const priced=pricing.rows.filter(row=>row.name===name&&row.cents!==null)
   const amount=priced.reduce((sum,row)=>sum+row.cents,0)
-  return [name,quantity,quantity-priced.length,priced.length?(amount/100).toFixed(2):'']
+  const sku=hardwareNames.has(name)?name.split(' · ').at(-1):pricing.rows.find(row=>row.name===name)?.sku??''
+  const part=hardwareNames.has(name)?name.slice(0,-sku.length-3):name
+  return [part,quantity,quantity-priced.length,priced.length?(amount/100).toFixed(2):'',sku]
  })
  const quote=value=>'"'+String(value).replaceAll('"','""')+'"'
  const csvRows=[
-  ['Part','Quantity','Unpriced quantity','Estimated amount (USD)'],
+  ['Part','Quantity','Unpriced quantity','Estimated amount (USD)','SKU'],
   ...rows,
-  ['Estimated subtotal before tax and shipping','',pricing.unpriced,(pricing.subtotalCents/100).toFixed(2)]
+  ['Estimated subtotal before tax and shipping','',pricing.unpriced,(pricing.subtotalCents/100).toFixed(2),'']
  ]
  const hardwareNotice=vtsHardwareNotice(b)
  const perchNotice=vtsPerchNotice(b)
  const handlesNotice=vtsHandlesNotice(b)
- if(handlesNotice)csvRows.push(['VTS handles note: '+handlesNotice,'','',''])
- if(perchNotice)csvRows.push(['VTS trolley support note: '+perchNotice,'','',''])
- if(hardwareNotice)csvRows.push(['VTS hardware note: '+hardwareNotice,'','',''])
+ if(handlesNotice)csvRows.push(['VTS handles note: '+handlesNotice,'','','',''])
+ if(perchNotice)csvRows.push(['VTS trolley support note: '+perchNotice,'','','',''])
+ if(hardwareNotice)csvRows.push(['VTS hardware note: '+hardwareNotice,'','','',''])
  const csv=csvRows.map(row=>row.map(quote).join(',')).join('\r\n')
  downloadBuildFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
 }
