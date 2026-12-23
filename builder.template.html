@@ -27,7 +27,7 @@
 <button role="tab" id="exerciseTab" aria-controls="exercisePanel">Exercises</button>
 <button role="tab" id="reviewTab" aria-controls="reviewPanel">Review</button>
 </div>
-<div role="tabpanel" id="rackPanel" aria-labelledby="rackTab"><h2>Rack setup</h2>
+<div role="tabpanel" id="rackPanel" aria-labelledby="rackTab"><h2>Rack setup</h2><p id="rackCableTravel" role="status" hidden></p>
 <h3>Choose a base rack</h3><div id="presets"></div><div id="localPresets"></div>
 <details open class="fold"><summary>Dimensions</summary><div id="units"></div><div id="fields"></div></details>
 <h3>Number of posts</h3><div id="posts"></div>
@@ -42,7 +42,7 @@
 <div id="vtsHardware"></div>
 <h3>3D mounts</h3><details class="help"><summary>How to place attachments</summary><p>Drag a front attachment or choose Show holes. Green marks available mount heights. Orange marks occupied holes. Check cable clearance separately. Heights use the floor as zero. Stack Z starts at the inner face of the back posts and increases toward the front. Stack and pulley models are illustrative.</p></details>
 <div id="parts"></div></div>
-<div role="tabpanel" id="exercisePanel" aria-labelledby="exerciseTab" hidden><h2>Exercises</h2>
+<div role="tabpanel" id="exercisePanel" aria-labelledby="exerciseTab" hidden><h2>Exercises</h2><p id="exerciseCableTravel" role="status" hidden></p>
 <div id="workoutPanel">
 <h3>Exercise presets</h3>
 <div id="workouts"></div>

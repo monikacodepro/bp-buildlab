@@ -305,6 +305,12 @@ function render(){
  stopRep()
  if(!(focusId in b.mounts))focusId=undefined
  const spec=presets[b.name],m=b.mounts,u=unit===1?'mm':'in'
+ const publishedTravel=spec?.publishedCableTravel?.[b.h]
+ for(const id of ['rackCableTravel','exerciseCableTravel']){
+  const reference=el(id)
+  reference.hidden=publishedTravel==null
+  reference.textContent=publishedTravel==null?'':'Published Ares cable travel · '+fmt(publishedTravel)+' '+u+' (reference only)'
+ }
  el('title').textContent=b.name
  el('size').textContent=fmt(b.h)+' '+u+' upright · '+fmt(b.width)+' '+u+' inside · '+b.posts+' posts'
  el('presets').replaceChildren(...[...Object.keys(presets),custom].map((n,i)=>illustrate(button(n,n===b.name,()=>choose(n)),i)))

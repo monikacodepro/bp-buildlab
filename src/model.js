@@ -4,7 +4,7 @@ export const mm=x=>Math.round(x*inch*1000)/1000
 export const repReference='REP PR-5000'
 export const presets={
  'Rogue FM-6 Twin':{height:[80,90,100],front:[24,30,43],rear:24,width:43,section:mm(3),pitch:mm(2),loads:[250,300]},
- 'REP Ares 2.0':{height:[80,93],front:[16,30,41],rear:16,width:41,section:75,pitch:50,loads:[260,310]},
+ 'REP Ares 2.0':{height:[80,93],front:[16,30,41],rear:16,width:41,section:75,pitch:50,loads:[260,310],publishedCableTravel:{[mm(80)]:mm(71.3),[mm(93)]:mm(94.9)}},
  [repReference]:{height:[80,93],front:[16,24,30,41],rear:16,width:41,section:mm(3),pitch:mm(2),referenceOnly:true}
 }
 export const parts=['VTS pair','Right isolator','Right pulley','Right stack','Left isolator','Left pulley','Left stack']
