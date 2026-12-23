@@ -309,7 +309,14 @@ function render(){
  for(const id of ['rackCableTravel','exerciseCableTravel']){
   const reference=el(id)
   reference.hidden=publishedTravel==null
-  reference.textContent=publishedTravel==null?'':'Published Ares cable travel · '+fmt(publishedTravel)+' '+u+' (reference only)'
+  if(publishedTravel==null){
+   reference.textContent=''
+  }else if(typeof publishedTravel==='number'){
+   reference.textContent='Published Ares cable travel · '+fmt(publishedTravel)+' '+u+' (reference only)'
+  }else{
+   const travelByStack=Object.entries(publishedTravel).map(([load,travel])=>fmt(travel)+' '+u+' with '+load+' lb stack')
+   reference.textContent='Published Rogue cable travel · '+travelByStack.join(' / ')+' (reference only)'
+  }
  }
  el('title').textContent=b.name
  el('size').textContent=fmt(b.h)+' '+u+' upright · '+fmt(b.width)+' '+u+' inside · '+b.posts+' posts'
