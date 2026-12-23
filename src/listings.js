@@ -1,4 +1,4 @@
-import {vtsHardwareLines} from './vtsHardware.js'
+import {vtsHardwareLines,vtsPostSize} from './vtsHardware.js'
 import {mm,parts,repReference} from './model.js'
 
 // Storefront snapshot. Prices are USD cents, never checkout authorization.
@@ -7,6 +7,12 @@ export const listings=[
  {id:'vts',name:'VTS Rack Attachment (pair)',group:'VTS',slots:[0],post:3,cents:89900,
   handle:'vts-rack-attachment-pair-11',variant:'42077926293619',image:'vts',baseSku:'30001',
   description:'Roller carriages for a guided barbell. Front-hole latch, 28–30 mm bar.'},
+ {id:'vts23',name:'VTS Rack Attachment 2×3 (pair)',group:'VTS',slots:[0],post:2,postDepth:3,cents:89900,
+  handle:'vts-rack-attachment-pair-11',variant:'42077926359155',image:'vts',baseSku:'30002',
+  description:'Reference listing for rectangular 2×3 uprights.'},
+ {id:'vts22',name:'VTS Rack Attachment 2×2 (pair)',group:'VTS',slots:[0],post:2,cents:89900,
+  handle:'vts-rack-attachment-pair-11',variant:'42077926424691',image:'vts',baseSku:'30003',
+  description:'For nominal square 2×2 uprights. Confirm availability with Bulletproof.'},
  {id:'lite',name:'VTS Lite (pair)',group:'VTS',slots:[0],post:3,cents:59900,
   handle:'vts-lite-rack-attachment-pair-1',variant:'42077913153651',image:'lite',
   description:'Lightweight roller carriages for a guided bar. Confirm the bar and latch options.'},
@@ -18,17 +24,18 @@ export const listings=[
   description:'Single lever attachment for smaller posts. Black finish, 1-inch pin. Builder models square posts only.'}
 ]
 export const usd=cents=>'$'+(cents/100).toFixed(2)
-export const source=p=>'https://bulletprooffitnessequipment.com/products/'+p.handle+'?variant='+p.variant
+export const source=p=>'https://bulletprooffitnessequipment.com/products/'+p.handle+(p.variant?'?variant='+p.variant:'')
 export function inventory(entries=[]){
  return listings.map(p=>({...p,sku:'',hidden:false,...entries.find(e=>e.name===p.id)?.value}))
 }
 export function validPicks(b){
  return b.picks===undefined||!!b.picks&&typeof b.picks==='object'&&!Array.isArray(b.picks)&&
- Object.entries(b.picks).every(([key,id])=>/^[014]$/.test(key)&&key in b.mounts&&listings.some(p=>p.id===id&&p.slots.includes(+key)))
+ Object.entries(b.picks).every(([key,id])=>/^[014]$/.test(key)&&key in b.mounts&&listings.some(p=>p.id===id&&!p.postDepth&&p.slots.includes(+key)))
 }
 export function fitProduct(p,b){
  const near=(value,inches)=>Math.abs(value-mm(inches))<.05
  if(p.hidden)return 'Listing disabled locally'
+ if(p.postDepth)return 'Reference only · rectangular 2×3 uprights are not modeled.'
  if(!near(b.s,p.post))return 'Check post size · requires nominal '+p.post+' in square'
  if(p.id==='vts'&&b.name===repReference&&(!near(b.hole,1)||!near(b.pitch,2)))return 'PR-5000 reference requires 1 in holes and 2 in spacing'
  if(p.group==='VTS'){
@@ -51,11 +58,11 @@ export function estimate(b,entries){
   const p=items.find(item=>item.id===b.picks?.[key]&&item.slots.includes(+key))
   if(!p)continue
   const issue=fitProduct(p,b)
-  const latch=p.id==='vts'?b.vtsHardware?.latch:undefined
+  const latch=+key===0&&vtsPostSize(b)?b.vtsHardware?.latch:undefined
   const cents=p.cents+(latch?.startsWith('30010')?2000:0)
-  rows.push({slot:+key,latch,mount:parts[key],name:p.name,sku:p.sku||null,variant:p.variant,source:source(p),issue,cents:issue?null:cents})
+  rows.push({slot:+key,latch,mount:parts[key],name:p.name,image:p.image,sku:p.sku||null,variant:p.variant,source:source(p),issue,cents:issue?null:cents})
  }
- const vts=rows.find(row=>row.slot===0&&b.picks?.[0]==='vts')
+ const vts=rows.find(row=>row.slot===0&&vtsPostSize(b))
  for(const name of vtsHardwareLines(b)){
   const sku=name.split(' · ').at(-1)
   const included=sku===vts?.latch

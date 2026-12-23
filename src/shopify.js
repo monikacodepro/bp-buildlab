@@ -16,27 +16,30 @@ export function cartItems(rows){
  for(const {id,quantity} of rows)totals.set(id,(totals.get(id)||0)+quantity)
  return [...totals].map(([id,quantity])=>({id,quantity}))
 }
-// Active 3×3 pair listing. Shopify groups curved and straight hooks by bar size.
-const vtsPackageVariants={
- '30009S':'42077926293619',
- '30009L':'42077932585075',
- '30010CS':'42077926326387',
- '30010S':'42077926326387',
- '30010CL':'42077932617843',
- '30010L':'42077932617843'
+// Shopify groups straight and curved hitch-pin hooks by bar size.
+const vtsVariantIds={
+ vts:['42077926293619','42077932585075','42077926326387','42077932617843'],
+ vts23:['42077926359155','42077932650611','42077926391923','42077932683379'],
+ vts22:['42077926424691','42077932716147','42077926457459','42077932748915']
+}
+const latchOption={'30009S':0,'30009L':1,'30010CS':2,'30010S':2,'30010CL':3,'30010L':3}
+export function vtsVariantId(size,latch){
+ if(!Object.hasOwn(vtsVariantIds,size)||!Object.hasOwn(latchOption,latch))return null
+ return vtsVariantIds[size][latchOption[latch]]
 }
 export function vtsPackageCartUrl(build,settings){
- const latch=build.vtsHardware?.latch
- if(build.picks?.[0]!=='vts'||!Object.hasOwn(build.mounts,0)||!Object.hasOwn(vtsPackageVariants,latch))return null
- const listing=inventory(settings).find(item=>item.id==='vts')
+ const size=build.picks?.[0]
+ const id=vtsVariantId(size,build.vtsHardware?.latch)
+ if(!id||!Object.hasOwn(build.mounts,0))return null
+ const listing=inventory(settings).find(item=>item.id===size)
  if(fitProduct(listing,build))return null
- return 'https://bulletprooffitnessequipment.com/cart/'+vtsPackageVariants[latch]+':1'
+ return 'https://bulletprooffitnessequipment.com/cart/'+id+':1'
 }
 export function updateVtsCheckout(build,settings){
  const section=document.getElementById('vtsCheckout')
  const link=document.getElementById('vtsCheckoutLink')
  const status=document.getElementById('vtsCheckoutStatus')
- section.hidden=build.picks?.[0]!=='vts'
+ section.hidden=!['vts','vts22'].includes(build.picks?.[0])
  const url=vtsPackageCartUrl(build,settings)
  link.hidden=!url
  if(url)link.href=url

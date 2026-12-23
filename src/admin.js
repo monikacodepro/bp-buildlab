@@ -71,7 +71,7 @@ export function dashboard({api,bind,read,list,refresh,tab}){
    const card=node(panel,'details','')
    card.className='version'
    node(card,'summary',p.name+(p.hidden?' · hidden':''))
-   const link=node(card,'a','Store variant '+p.variant)
+   const link=node(card,'a',p.variant?'Store variant '+p.variant:'Store product')
    link.href=source(p)
    link.target='_blank'
    link.rel='noopener'

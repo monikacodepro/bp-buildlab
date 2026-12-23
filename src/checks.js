@@ -1,12 +1,12 @@
-import {vtsHardwareLines} from './vtsHardware.js'
+import {vtsHardwareLines,vtsPostSize} from './vtsHardware.js'
 import {listings} from './listings.js'
 import {mm,parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
 export function targetPost(b){
- return b.required??(b.picks?.[0]==='vts'&&Object.keys(b.mounts).length===1?mm(3):undefined)
+ return b.required??(vtsPostSize(b)&&Object.keys(b.mounts).length===1?mm(vtsPostSize(b)):undefined)
 }
 export function needsSeparatePinCheck(b){
- const onlyStandardVts=b.picks?.[0]==='vts'&&Object.keys(b.mounts).length===1
+ const onlyStandardVts=!!vtsPostSize(b)&&Object.keys(b.mounts).length===1
  return !onlyStandardVts||!b.vtsHardware?.latch?.startsWith('30009')
 }
 export function assess(b,rules={},hits=collisions(b,rules),unit=1){
@@ -15,7 +15,7 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
  if(!Object.keys(m).length)return ['Insufficient information','Select an attachment.']
  const unsupported=b.posts!==6&&(3 in m||6 in m)
  const target=targetPost(b)
- const standardVts=b.picks?.[0]==='vts'
+ const standardVts=!!vtsPostSize(b)
  const latch=standardVts?b.vtsHardware?.latch:undefined
  const frontHole=latch?.startsWith('30009')
  const onlyVts=standardVts&&Object.keys(m).length===1
@@ -26,7 +26,7 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
  ]:[]
  if(standardVts&&b.width>mm(43)+.05)issues.push('Standard VTS exceeds its 43 in maximum inside rack width.')
  if(standardVts&&!latch)missing.push('Choose the VTS latch pair in Parts.')
- if(standardVts&&b.vtsHardware?.handles==='30007'){
+ if(vtsPostSize(b)===3&&b.vtsHardware?.handles==='30007'){
   if(latch?.endsWith('L'))issues.push('ISO Handles require a 28–30 mm VTS latch pair.')
   if(!b.vtsHardware.horns)missing.push('Select VTS weight horns to complete the ISO Handles plate-loading setup.')
  }
@@ -44,7 +44,7 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
   if(issue)issues.push(parts[id]+' · '+issue)
  }
  if(0 in m&&!!b.plate!==!!b.thickness)missing.push('Enter both plate diameter and loaded width.')
- const selectedHorn=standardVts?b.vtsHardware?.horns:undefined
+ const selectedHorn=vtsPostSize(b)===3?b.vtsHardware?.horns:undefined
  const hornLength=selectedHorn==='3000WH9'?9:selectedHorn==='3000WH12'?12:9.5
  if(0 in m&&b.thickness>mm(hornLength)){
   issues.push(selectedHorn?

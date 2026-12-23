@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -99,7 +99,7 @@ function fit(){
  for(const [k,label,max] of [['hole','Hole diameter',3],['pin','Pin diameter',3],['required','Target post',6],['gap','Min. gap',12],['pinPitch','Pin spacing',24],['travel','Lift distance',100],['plate','Plate diameter',30],['thickness','Loaded width',15],['swing','Lever swing',90]]){
  if(k==='pin'&&!needsSeparatePinCheck(b))continue
  const row=document.createElement('label'),input=document.createElement('input')
- const fieldLabel=k==='pin'&&b.picks?.[0]==='vts'&&b.vtsHardware?.latch?.startsWith('30010')?
+ const fieldLabel=k==='pin'&&vtsPostSize(b)&&b.vtsHardware?.latch?.startsWith('30010')?
   'Measured hitch pin diameter':label
  input.type='number'
  input.step='any'
@@ -388,11 +388,12 @@ function render(){
  }
  const hardware=el('vtsHardware')
  hardware.replaceChildren()
- if(b.picks?.[0]==='vts'){
+ if(vtsPostSize(b)){
   const title=document.createElement('h3')
   title.textContent='Standard VTS hardware'
   hardware.append(title)
   for(const [group,options] of Object.entries(vtsHardware)){
+   if(vtsPostSize(b)===2&&group!=='latch')continue
    const label=document.createElement('label')
    label.textContent={latch:'Required latch pair',horns:'Optional weight horns',handles:'Optional handles',perch:'Optional trolley supports'}[group]
    const select=document.createElement('select')

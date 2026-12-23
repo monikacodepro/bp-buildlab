@@ -60,7 +60,7 @@ export function productPanel(b,entries,choose){
  for(const row of quote.rows){
   if(row.slot==null)continue
   const btn=el('parts').querySelector('[data-slot="'+row.slot+'"]')
-  if(btn)btn.style.setProperty('--thumb','url("'+photos[items.find(p=>p.variant===row.variant).image]+'")')
+  if(btn)btn.style.setProperty('--thumb','url("'+photos[row.image]+'")')
  }
  const input=el('productSearch'),filter=el('productGroup')
  function draw(){
@@ -78,9 +78,9 @@ export function productPanel(b,entries,choose){
    link.href=source(p)
    link.target='_blank'
    link.rel='noopener noreferrer'
-   node(info,'div',(p.id==='vts'?'From ':'')+usd(p.cents)+' · '+p.post+'×'+p.post+' in','rate')
+   node(info,'div',(p.baseSku?'From ':'')+usd(p.cents)+' · '+p.post+'×'+(p.postDepth??p.post)+' in','rate')
    node(info,'div',p.description)
-   node(info,'div',(p.sku?'SKU '+p.sku+' · ':'')+'Variant '+p.variant,'muted')
+   node(info,'div',[p.sku?'SKU '+p.sku:p.baseSku?'Matrix base SKU '+p.baseSku:'',p.variant?'Variant '+p.variant:'Shopify checkout mapping pending'].filter(Boolean).join(' · '),'muted')
    if(p.id==='vts'&&b.name===repReference){
     node(info,'div','Matrix base SKU '+p.baseSku+' · Install over the top of the uprights. Requires compatible VTS latch hooks and tips. Maximum inside width is 43 in. Installation and travel depend on the actual hardware.','muted')
    }

@@ -18,9 +18,13 @@ export const vtsHardware={
   '3000VTSSA':'Trolley Perches with Shock Absorbers'
  }
 }
+export function vtsPostSize(build){
+ return {vts:3,vts22:2}[build.picks?.[0]]
+}
 export function vtsHardwareLines(build){
- if(build.picks?.[0]!=='vts')return []
+ if(!vtsPostSize(build))return []
  return Object.entries(vtsHardware).flatMap(([group,options])=>{
+  if(vtsPostSize(build)===2&&group!=='latch')return []
   const sku=build.vtsHardware?.[group]
   if(group==='perch'&&Object.hasOwn(options,sku)){
    const perches=Array(2).fill('Trolley Perch (single) · 3000VTSD')
@@ -48,7 +52,7 @@ export function vtsPerchNotice(build){
   ' in. Requires 3×3 uprights. '+(absorber?'Spring compression under load is unverified.':'')
 }
 export function vtsHardwareNotice(build){
- if(build.picks?.[0]!=='vts')return ''
+ if(!vtsPostSize(build))return ''
  const latch=build.vtsHardware?.latch
  if(!latch)return 'Required hardware missing. Choose a VTS latch pair in Parts.'
  if(latch.startsWith('30010'))return 'Required separately. Add horizontal hitch pins that match the rack hole size.'
