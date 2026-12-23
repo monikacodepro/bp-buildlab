@@ -16,7 +16,6 @@ export async function demoPage(){
  .replace('<button id="browse">Library</button>','')
  .replace('RACK CONFIGURATOR','CLIENT DEMO')
  .replace('This device shares one cart across local accounts.','Cart items stay in this browser.')
- .replace('Shopify offline · Planning estimates only','Demo only · No live purchases')
  .replace('<title>BP BuildLab</title>','<title>BP BuildLab · Demo</title><meta name="robots" content="noindex,nofollow">')
  +'<script>'+script.replace(/<\/script/gi,'<\\/script')+'</script></body></html>'
  if(!template.includes('id="basket"')||/\/admin|\/api\b|bpToken|bpDraft|bpTicket|\.sqlite|id="library"|id="browse"/.test(page))throw Error('Demo isolation check failed')

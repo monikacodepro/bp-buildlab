@@ -424,6 +424,7 @@ function render(){
    hardware.append(perchNote)
   }
  }
+ updateVtsCheckout(b,catalog.listings)
  productPanel(b,catalog.listings,(slot,id)=>{
   if(!(slot in m)){
    const target=mm(slot===0?44:24)
@@ -690,7 +691,7 @@ if(import.meta.env.MODE==='demo'){
 },render)
 
 
-import {cartUI,products} from './shopify'
+import {cartUI,products,updateVtsCheckout} from './shopify'
 import {valid} from './validate'
 cartUI(()=>b,()=>catalog.listings)
 const sharePrefix='#config-v1='

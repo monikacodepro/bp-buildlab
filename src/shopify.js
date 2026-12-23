@@ -1,4 +1,4 @@
-import {estimate,usd} from './listings.js'
+import {estimate,fitProduct,inventory,usd} from './listings.js'
 import {presets} from './model.js'
 import {lines} from './checks.js'
 // Only exact configuration mappings are eligible for a Shopify payload.
@@ -15,6 +15,35 @@ export function cartItems(rows){
  const totals=new Map()
  for(const {id,quantity} of rows)totals.set(id,(totals.get(id)||0)+quantity)
  return [...totals].map(([id,quantity])=>({id,quantity}))
+}
+// Active 3×3 pair listing. Shopify groups curved and straight hooks by bar size.
+const vtsPackageVariants={
+ '30009S':'42077926293619',
+ '30009L':'42077932585075',
+ '30010CS':'42077926326387',
+ '30010S':'42077926326387',
+ '30010CL':'42077932617843',
+ '30010L':'42077932617843'
+}
+export function vtsPackageCartUrl(build,settings){
+ const latch=build.vtsHardware?.latch
+ if(build.picks?.[0]!=='vts'||!Object.hasOwn(build.mounts,0)||!Object.hasOwn(vtsPackageVariants,latch))return null
+ const listing=inventory(settings).find(item=>item.id==='vts')
+ if(fitProduct(listing,build))return null
+ return 'https://bulletprooffitnessequipment.com/cart/'+vtsPackageVariants[latch]+':1'
+}
+export function updateVtsCheckout(build,settings){
+ const section=document.getElementById('vtsCheckout')
+ const link=document.getElementById('vtsCheckoutLink')
+ const status=document.getElementById('vtsCheckoutStatus')
+ section.hidden=build.picks?.[0]!=='vts'
+ const url=vtsPackageCartUrl(build,settings)
+ link.hidden=!url
+ if(url)link.href=url
+ else link.removeAttribute('href')
+ status.textContent=url?
+  'Includes the selected VTS pair and hook package. Optional accessories and the reference rack are excluded.':
+  'Choose a latch pair and resolve any VTS mounting incompatibility to open the Shopify cart.'
 }
 export function cartUI(read,settings=()=>[]){
  const el=id=>document.getElementById(id)

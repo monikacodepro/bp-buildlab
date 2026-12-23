@@ -75,7 +75,10 @@
 <label>Preview motion<input type="range" min="0" max="100" value="0" id="lift"></label>
 <p id="liftLabel"></p></details>
 <label class="highlightToggle"><input id="highlight" type="checkbox" checked> Show conflict boxes</label><div id="finding" role="status"></div><div class="summary"><h3>Build summary</h3><div id="items"></div><p id="status" role="status"></p>
-<button id="addLocal">Add build to local cart</button><button id="viewLocal">View local cart <em id="basketCount"></em></button><button id="cart">Download parts list (CSV)</button><button id="exportBuild">Export build (JSON)</button><center>Shopify offline · Planning estimates only</center></div></div>
+<button id="addLocal">Add build to local cart</button><button id="viewLocal">View local cart <em id="basketCount"></em></button><button id="cart">Download parts list (CSV)</button><button id="exportBuild">Export build (JSON)</button><div id="vtsCheckout" hidden>
+<a id="vtsCheckoutLink" target="_blank" rel="noopener noreferrer" hidden>Open VTS package in Shopify</a>
+<p id="vtsCheckoutStatus"></p>
+</div></div></div>
 <div id="dock"><button id="backStep" aria-label="Previous step"></button><button id="nextStep">Add attachments</button></div>
 </aside>
 </main><dialog id="basket"><button id="closeCart">Close cart</button><h2>Local cart</h2><p>Planning only. This device shares one cart across local accounts. No checkout or inventory connection.</p><button id="clearCart" type="button" hidden>Clear cart</button><div id="basketRows" aria-live="polite"></div></dialog><dialog id="library">

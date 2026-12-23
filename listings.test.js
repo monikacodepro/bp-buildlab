@@ -151,3 +151,22 @@ test('VTS estimate includes the selected hook once and prices separate accessori
  assert.equal(quote.rows.filter(row=>row.sku==='3000VTSSA').length,2)
  assert.equal(quote.unpriced,1)
 })
+
+test('Shopify link contains exactly one VTS pair package for each latch option',async()=>{
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ assert.equal(vtsPackageCartUrl(build),null)
+ const variants={
+  '30009S':'42077926293619','30009L':'42077932585075',
+  '30010CS':'42077926326387','30010S':'42077926326387',
+  '30010CL':'42077932617843','30010L':'42077932617843'
+ }
+ for(const [latch,id] of Object.entries(variants)){
+  build.vtsHardware={latch,horns:'3000WH9'}
+  assert.equal(vtsPackageCartUrl(build),'https://bulletprooffitnessequipment.com/cart/'+id+':1')
+ }
+ assert.equal(vtsPackageCartUrl({...build,width:mm(44)}),null)
+ assert.equal(vtsPackageCartUrl({...build,picks:{0:'lite'}}),null)
+})
