@@ -108,7 +108,7 @@ export function moveExercise(frame){
  for(const update of movers)update(frame)
  paint()
 }
-export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
+export function draw([h,w,d,s,p,n,rear,sd=s],m,stacks,paths,options={}){
  movers=[]
  const {hits=[],swing=0,plate,thickness}=options
  for(const child of group.children)if(child.isInstancedMesh)child.dispose()
@@ -118,45 +118,45 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
  controls.target.y+=(h-height)*.46
  height=h
  span=Math.max(h+.33*d,w+.65*d+10)
- const a=(w-s)/2,b=(d-s)/2,f=n===2?0:b
+ const a=(w-s)/2,b=(d-sd)/2,f=n===2?0:b
  const holes=[]
  for(const x of [-a,a]){
  part=undefined
  box(s,2,d,x,1,0,steel)
- for(const z of n===2?[0]:n===4?[-b,b]:[-b,-b+rear+s,b]){
- box(s,h,s,x,h/2,z,steel)
- box(s+.5,.7,s+.5,x,h,z,black)
- box(s+2,.5,s+2,x,.3,z,black)
+ for(const z of n===2?[0]:n===4?[-b,b]:[-b,-b+rear+sd,b]){
+ box(s,h,sd,x,h/2,z,steel)
+ box(s+.5,.7,sd+.5,x,h,z,black)
+ box(s+2,.5,sd+2,x,.3,z,black)
  for(let y=p;y<h-s-.001;y+=p){
  holes.push(new T.Matrix4().makeRotationX(Math.PI/2).setPosition(x,y,z))
  holes.push(new T.Matrix4().makeRotationZ(Math.PI/2).setPosition(x,y,z))
  }
  for(const y of [4,h-4]){
- box(s+.3,5,s+.3,x,y,z,black)
- for(const dy of [-1.45,1.45])mesh(disc,.8,s+.6,.8,x,y+dy,z,silver).rotation.x=Math.PI/2
+ box(s+.3,5,sd+.3,x,y,z,black)
+ for(const dy of [-1.45,1.45])mesh(disc,.8,sd+.6,.8,x,y+dy,z,silver).rotation.x=Math.PI/2
  }
  }
  if(n>2)box(s,3,d,x,h-3,0,steel)
  part=0
  if(0 in m){
- box(s+2,12,s+2,x,m[0],f,steel)
- for(const dy of [-4,4])mesh(disc,2,s+2.5,2,x,m[0]+dy,f+s/2+1,black).rotation.z=Math.PI/2
+ box(s+2,12,sd+2,x,m[0],f,steel)
+ for(const dy of [-4,4])mesh(disc,2,s+2.5,2,x,m[0]+dy,f+sd/2+1,black).rotation.z=Math.PI/2
  box(s+2.5,4,3,x,m[0],f+3,lime)
- for(const dy of [-4,4])mesh(disc,1, s+3,1,x,m[0]+dy,f+s/2+1,silver).rotation.z=Math.PI/2
+ for(const dy of [-4,4])mesh(disc,1, s+3,1,x,m[0]+dy,f+sd/2+1,silver).rotation.z=Math.PI/2
  mesh(disc,3,2,3,x+Math.sign(x)*4,m[0],f+3,black).rotation.z=Math.PI/2
  mesh(disc,2,13,2,x+Math.sign(x)*8,m[0],f+3,silver).rotation.z=Math.PI/2
  }
  }
  part=undefined
  const dots=new T.InstancedMesh(disc,materials.get(black),holes.length)
- holes.forEach((mat,i)=>dots.setMatrixAt(i,mat.scale(new T.Vector3(1,s+.05,1))))
+ holes.forEach((mat,i)=>dots.setMatrixAt(i,mat.scale(new T.Vector3(1,(i%2?s:sd)+.05,1))))
  group.add(dots)
  const guide=options.guide
  if(guide){
   function mark(side,y,type){
    const point=new T.Mesh(markerGeo,markerMats[type])
    point.scale.setScalar(Math.min(p*.39,type===2?.8:.64))
-   point.position.set(side*a,y/25.4,f+s/2+.1)
+   point.position.set(side*a,y/25.4,f+sd/2+.1)
    point.renderOrder=100+type
    if(type===0)point.userData.target=y
    else point.raycast=()=>{}
@@ -167,7 +167,7 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
   }
   for(const hole of guide.holes)mark(hole.side,hole.height,1)
  }
- if(n>2)for(const y of [3,h-3])box(w-s,3,s,0,y,-b,steel)
+ if(n>2)for(const y of [3,h-3])box(w-s,3,sd,0,y,-b,steel)
  box(w-s,4,2,0,h-3,f,black)
  box(12,1,.2,0,h-3,f+1,lime)
  mesh(disc,1.5,w,1.5,0,h-8,f,steel).rotation.z=Math.PI/2
@@ -177,7 +177,7 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
  const x=sign*a,iso=k?1:4,pulley=k?2:5,id=k?3:6
  part=iso
  if(iso in m){
- box(s+2,8,s+2,x,m[iso],f,lime)
+ box(s+2,8,sd+2,x,m[iso],f,lime)
  mesh(disc,9,2,9,x+sign*3,m[iso],f+3,steel).rotation.z=Math.PI/2
  for(let j=0;j<12;j++){
  const theta=j*Math.PI/6
@@ -192,13 +192,13 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
  part=pulley
  if(pulley in m){
  const y=m[pulley]
- box(s+1,8,s+1,x,y,f,lime)
+ box(s+1,8,sd+1,x,y,f,lime)
  for(const side of [-1,1])box(.5,6,6,x+side*1.4,y,f+4,steel)
  mesh(disc,5,2,5,x,y,f+5,black).rotation.z=Math.PI/2
  mesh(disc,1.5,4,1.5,x,y,f+5,silver).rotation.z=Math.PI/2
  }
  if(id in m){
- const stack=stacks[k],cx=stack.x/25.4,z=-b+(n===2?0:s/2)+stack.z/25.4
+ const stack=stacks[k],cx=stack.x/25.4,z=-b+(n===2?0:sd/2)+stack.z/25.4
  const rot=stack.angle*Math.PI/180
  part=undefined
  for(const offset of [-6,6])mesh(disc,.85,h-4,.85,cx+offset*Math.cos(rot),h/2,z-offset*Math.sin(rot),silver)
@@ -218,7 +218,7 @@ export function draw([h,w,d,s,p,n,rear],m,stacks,paths,options={}){
   frame.rotation.y=0
   if(i===3||i===6){
    const stack=stacks[i===3?1:0]
-   frame.position.set(stack.x/25.4,m[i],-b+(n===2?0:s/2)+stack.z/25.4)
+   frame.position.set(stack.x/25.4,m[i],-b+(n===2?0:sd/2)+stack.z/25.4)
    frame.rotation.y=stack.angle*Math.PI/180
   }else frame.position.set(i===0?0:i<3?a:-a,m[i],f)
   group.add(frame)

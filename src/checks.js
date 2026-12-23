@@ -1,5 +1,5 @@
 import {vtsHardwareLines,vtsPostSize} from './vtsHardware.js'
-import {listings} from './listings.js'
+import {fitProduct,listings} from './listings.js'
 import {mm,parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
 export function targetPost(b){
@@ -24,7 +24,12 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
   'Operating clearance: physical clearance and full travel are unverified.',
   'Structural suitability: load capacity and rack stability are unverified.'
  ]:[]
- if(standardVts&&b.width>mm(43)+.05)issues.push('Standard VTS exceeds its 43 in maximum inside rack width.')
+ if(standardVts){
+  const product=listings.find(item=>item.id===b.picks[0])
+  const mountingIssue=fitProduct(product,b)
+  if(b.width>mm(43)+.05)issues.push('Standard VTS exceeds its 43 in maximum inside rack width.')
+  else if(mountingIssue)issues.push(mountingIssue)
+ }
  if(standardVts&&!latch)missing.push('Choose the VTS latch pair in Parts.')
  if(vtsPostSize(b)===3&&b.vtsHardware?.handles==='30007'){
   if(latch?.endsWith('L'))issues.push('ISO Handles require a 28–30 mm VTS latch pair.')

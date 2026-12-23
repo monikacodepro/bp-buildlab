@@ -1,6 +1,7 @@
 export const inch=25.4
 export const mm=x=>Math.round(x*inch*1000)/1000
 // Rev C p.1, nominal interfaces. REP section and pitch remain estimates.
+export const postDepth=b=>b.postDepth??b.s
 export const repReference='REP PR-5000'
 export const presets={
  'Rogue FM-6 Twin':{height:[80,90,100],front:[24,30,43],rear:24,width:43,section:mm(3),pitch:mm(2),loads:[250,300],

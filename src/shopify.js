@@ -5,7 +5,7 @@ import {lines} from './checks.js'
 export const variants={}
 export function products(b){
  return lines(b).map(row=>{
- const key=[row.name,b.name,b.h,b.width,b.front,b.rear,b.posts,b.s,b.pitch].join('|')
+ const key=[row.name,b.name,b.h,b.width,b.front,b.rear,b.posts,b.s,b.pitch,...(b.postDepth!=null&&b.postDepth!==b.s?[b.postDepth]:[])].join('|')
  const variant=variants[key]
  return {...row,key,id:variant?.id??null,available:variant?.available===true&&!!variant.id}
  })
@@ -39,7 +39,7 @@ export function updateVtsCheckout(build,settings){
  const section=document.getElementById('vtsCheckout')
  const link=document.getElementById('vtsCheckoutLink')
  const status=document.getElementById('vtsCheckoutStatus')
- section.hidden=!['vts','vts22'].includes(build.picks?.[0])
+ section.hidden=!['vts','vts22','vts23'].includes(build.picks?.[0])
  const url=vtsPackageCartUrl(build,settings)
  link.hidden=!url
  if(url)link.href=url

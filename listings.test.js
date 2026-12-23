@@ -171,7 +171,7 @@ test('Shopify link contains exactly one VTS pair package for each latch option',
  assert.equal(vtsPackageCartUrl({...build,picks:{0:'lite'}}),null)
 })
 
-test('2×2 VTS is a separate planning option and 2×3 stays reference-only',async()=>{
+test('2×2 VTS is a separate planning option and 2×3 requires rectangular uprights',async()=>{
  const {fitProduct,listings}=await import('./src/listings.js')
  const {vtsPackageCartUrl}=await import('./src/shopify.js')
  const build=defaults('Custom rack')
@@ -181,7 +181,7 @@ test('2×2 VTS is a separate planning option and 2×3 stays reference-only',asyn
  build.vtsHardware={latch:'30010CS',perch:'3000VTSSA'}
  assert.ok(valid(build))
  assert.equal(fitProduct(listings.find(p=>p.id==='vts22'),build),'')
- assert.match(fitProduct(listings.find(p=>p.id==='vts23'),build),/Reference only/)
+ assert.match(fitProduct(listings.find(p=>p.id==='vts23'),build),/requires 2 × 3 in/)
  assert.equal(estimate(build).subtotalCents,91900)
  assert.equal(estimate(build).rows.length,2)
  assert.equal(vtsPackageCartUrl(build),'https://bulletprooffitnessequipment.com/cart/42077926457459:1')
@@ -200,4 +200,11 @@ test('small VTS pairs keep each size-specific variant mapping',async()=>{
  build.picks={0:'vts23'}
  build.vtsHardware={latch:'30009S'}
  assert.equal(vtsPackageCartUrl(build),null)
+ build.postDepth=mm(3)
+ assert.ok(valid(build))
+ for(const [latch,id] of options.map(latch=>[latch,vtsVariantId('vts23',latch)])){
+  build.vtsHardware.latch=latch
+  assert.equal(vtsPackageCartUrl(build),'https://bulletprooffitnessequipment.com/cart/'+id+':1')
+ }
+ assert.equal(vtsPackageCartUrl({...build,s:mm(3),postDepth:mm(2)}),null)
 })

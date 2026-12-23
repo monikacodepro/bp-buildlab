@@ -5,7 +5,7 @@ export function valid(b){
  const num=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max
  return b && (Object.hasOwn(presets,b.name)||b.name==='Custom rack')&&typeof b.name==='string'
  &&num(b.h,1500,3100)&&num(b.width,750,2050)&&num(b.front,300,2300)&&num(b.rear,250,1250)
- &&num(b.s,50,102)&&num(b.pitch,25,102)&&[2,4,6].includes(b.posts)
+ &&num(b.s,50,102)&&(b.postDepth==null||num(b.postDepth,50,102))&&num(b.pitch,25,102)&&[2,4,6].includes(b.posts)
  &&[undefined,'off','lat','front','row'].includes(b.route)
  &&b.mounts&&typeof b.mounts==='object'&&!Array.isArray(b.mounts)&&Object.entries(b.mounts).every(([i,y])=>/^[0-6]$/.test(i)&&num(y,0,b.h))
  &&validPicks(b)&&validVtsHardware(b.vtsHardware)

@@ -1,4 +1,4 @@
-import {mm,parts} from './model.js'
+import {mm,parts,postDepth} from './model.js'
 import {geometry} from './collision.js'
 
 // Millimeters relative to the front uprights. Paths model centerlines through
@@ -32,11 +32,11 @@ function intersects(a,b,box,pad){
  return true
 }
 export function obstacles(b,models,progress){
- const {s,h,width,front,rear}=b
+ const {s,h,width,front,rear}=b,sd=postDepth(b)
  const boxes=geometry(b,progress,progress,models)
  for(const side of [-1,1]){
-  for(const z of [0,-front-s,-front-rear-2*s]){
-   boxes.push({id:null,label:'upright',center:[side*(width+s)/2,h/2,z],half:[s/2,h/2,s/2]})
+  for(const z of (b.posts===2?[0]:b.posts===4?[0,-front-sd]:[0,-front-sd,-front-rear-2*sd])){
+   boxes.push({id:null,label:'upright',center:[side*(width+s)/2,h/2,z],half:[s/2,h/2,sd/2]})
   }
  }
  return boxes
@@ -53,7 +53,7 @@ export function routes(b,models=[],progress=0,rules={},exercise=null){
  }
  const shared=mode!=='front'&&b.name==='Rogue FM-6 Twin'
  result.shared=shared
- const top=b.h+mm(1),outlet=-b.front-b.s+mm(4)
+ const top=b.h+mm(1),outlet=-b.front-postDepth(b)+mm(4)
  function add(k,name,points,guides,stack,trolley){
   paths.push({k,name,points,guides,stack,trolley,segments:[],length:0})
  }
@@ -69,7 +69,7 @@ export function routes(b,models=[],progress=0,rules={},exercise=null){
    notes.push(side+' mount too high for overhead guides.')
    continue
   }
-  const {x,z}=b.stacks[k],sz=z-b.front-b.rear-1.5*b.s
+  const {x,z}=b.stacks[k],sz=z-b.front-b.rear-1.5*postDepth(b)
   const points=[[x,y+mm(12),sz],[x,top,sz]]
   if(mode==='front'){
    const tx=sign*(b.width+b.s)/2

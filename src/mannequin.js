@@ -99,8 +99,9 @@ export function checkBody(build,frame,pose,models=[]){
  const mounts={...build.mounts}
  for(const id of frame.plan.stacks)mounts[id]+=frame.rise
  const boxes=obstacles({...build,mounts},models,0)
- const {width,s,front,rear}=build,depth=front+rear+3*s
- for(const sign of [-1,1])boxes.push({id:null,label:'base rail',center:[sign*(width+s)/2,mm(1),-(depth-s)/2],half:[s/2,mm(1),depth/2]})
+ const {width,s,front,rear}=build,sd=build.postDepth??s
+ const depth=build.posts===6?front+rear+3*sd:build.posts===4?front+2*sd:front
+ for(const sign of [-1,1])boxes.push({id:null,label:'base rail',center:[sign*(width+s)/2,mm(1),build.posts===2?0:-(depth-sd)/2],half:[s/2,mm(1),depth/2]})
  const cables=[]
  for(const path of frame.route.paths){
   for(const i of path.guides)boxes.push({id:null,label:'guide pulley',center:path.points[i],half:Array(3).fill(mm(2))})

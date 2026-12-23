@@ -13,7 +13,7 @@ import {assess,lines,needsSeparatePinCheck,targetPost} from './checks'
 import {library} from './library'
 let clearVersion
 import {routes,cableReport,motionCheck} from './routes'
-import {inch,mm,presets,parts,defaults,snap} from './model'
+import {inch,mm,presets,parts,defaults,snap,postDepth} from './model'
 import {draw,view,enableDrag,loadPublished} from './scene'
 const el=id=>document.getElementById(id)
 const custom='Custom rack',key='bp-foundation-v1'
@@ -293,7 +293,7 @@ el('diameter').onchange=e=>{
 function paintBuild(m,preview,progress=0,exercise=null){
  cablePanel(preview,progress,!!exercise)
  const inches=v=>v/inch
- draw([inches(b.h),inches(b.width+2*b.s),inches(b.front+(b.posts===6?b.rear+3*b.s:b.posts===4?2*b.s:0)),inches(b.s),inches(b.pitch),b.posts,inches(b.rear)],Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths,{exercise,trail:exercise&&workout?{mode:b.route,vertical:b.route==='lat',distance:inches(Math.min(requested,plan.max))}:null,cableDiameter:preview.diameter,guide:!exercise&&!progress&&focusId!=null?guide:null,hits:!exercise&&el('highlight').checked?conflicts:[],swing:(b.swing||0)*progress,plate:inches(b.plate||0),thickness:inches(b.thickness||0)})
+ draw([inches(b.h),inches(b.width+2*b.s),inches(b.front+(b.posts===6?b.rear+3*postDepth(b):b.posts===4?2*postDepth(b):0)),inches(b.s),inches(b.pitch),b.posts,inches(b.rear),inches(postDepth(b))],Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths,{exercise,trail:exercise&&workout?{mode:b.route,vertical:b.route==='lat',distance:inches(Math.min(requested,plan.max))}:null,cableDiameter:preview.diameter,guide:!exercise&&!progress&&focusId!=null?guide:null,hits:!exercise&&el('highlight').checked?conflicts:[],swing:(b.swing||0)*progress,plate:inches(b.plate||0),thickness:inches(b.thickness||0)})
 }
 const widthWarning=el('vtsWidthWarning')
 function updateWidthWarning(width){
@@ -345,6 +345,12 @@ function render(){
  dim('front',b.posts===2?'Foot depth':'Front bay',12,90,spec?.front)
  if(b.posts===6)dim('rear','Rear bay',10,48,spec&&[spec.rear])
  dim('s','Post size',2,4)
+ const depthInput=field(fields,'Post depth',postDepth(b),{min:mm(2),max:mm(4)},value=>{
+  if(value===b.s)delete b.postDepth
+  else b.postDepth=value
+  b.name=custom
+ })
+ depthInput.title='Front-to-back upright dimension. Defaults to post size for square uprights.'
  dim('pitch','Hole spacing',1,4)
  el('posts').replaceChildren(...(spec?.referenceOnly?[4,6]:[2,4,6]).map(n=>button(n,n===b.posts,()=>{if(n!==b.posts&&!spec?.referenceOnly)b.name=custom;b.posts=n;render()})))
  el('source').textContent=spec?.referenceOnly?'Reference rack · Equipment matrix REF-RACK-001. Dimensions are nominal. The 6-post preview uses a 16 in rear bay pending confirmation. Rack excluded from cart.' +(b.width!==mm(spec.width)?' Inside width edited. The reference width is 41 in.':'')+'':(spec?'Rev C · p. 1 · Nominal dimensions. '+(spec.width===41?'REP post and pitch estimated. ':'Overall height '+fmt(b.h+mm(1.5))+' '+u+'. '):'Custom dimensions. ')+'Bay depths shown as clear spans. Editing fixed dimensions creates a custom rack.'

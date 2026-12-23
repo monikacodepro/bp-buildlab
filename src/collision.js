@@ -1,11 +1,11 @@
-import {mm,parts,snap} from './model.js'
+import {mm,parts,snap,postDepth} from './model.js'
 
 // Millimeters, origin at the floor midway between the front posts.
 // A box covers an entire motion interval. Same-speed lifts retain their separation.
 const eps=.001
 export function geometry(b,from=0,to=from,models=[]){
  const {mounts:m,h,s,width}=b
- const a=(width+s)/2, rear=b.posts===6?-(b.front+b.rear+2*s):-(b.front+s)
+ const sd=postDepth(b),a=(width+s)/2, rear=b.posts===6?-(b.front+b.rear+2*sd):-(b.front+sd)
  const boxes=[]
  function add(id,label,x,y,z,w,height,d,lift=false){
   boxes.push({id,label,center:[x,y,z],half:[w/2,height/2,d/2],lift})
@@ -13,22 +13,22 @@ export function geometry(b,from=0,to=from,models=[]){
  const fixed=(label,...dims)=>add(null,label,...dims)
  fixed('pull-up bar',0,h-mm(8),0,width+2*s,mm(1.5),mm(1.5))
  fixed('front crossbar',0,h-mm(3),0,width+s,mm(4),mm(2))
- if(b.posts>2)for(const y of [mm(3),h-mm(3)])fixed('rear crossbar',0,y,rear,width+s,mm(3),s)
+ if(b.posts>2)for(const y of [mm(3),h-mm(3)])fixed('rear crossbar',0,y,rear,width+s,mm(3),sd)
  if(0 in m)add(0,'bar',0,m[0],mm(3),width+2*s,mm(1.6),mm(1.6),true)
  for(const [k,sign] of [-1,1].entries()){
   const x=a*sign,iso=k?1:4,pulley=k?2:5,stack=k?3:6
   if(0 in m){
-   add(0,'carriage',x,m[0],mm(1),s+mm(3),mm(12),s+mm(4),true)
+   add(0,'carriage',x,m[0],mm(1),s+mm(3),mm(12),sd+mm(4),true)
    add(0,'horn',x+sign*mm(8),m[0],mm(3),mm(13),mm(3),mm(3),true)
    if(b.plate&&b.thickness)add(0,'loaded plate',x+sign*(mm(5)+b.thickness/2),m[0],mm(3),b.thickness,b.plate,b.plate,true)
   }
   if(pulley in m){
-   add(pulley,'mount',x,m[pulley],0,s+mm(1),mm(8),s+mm(1))
+   add(pulley,'mount',x,m[pulley],0,s+mm(1),mm(8),sd+mm(1))
    add(pulley,'wheel',x,m[pulley],mm(5),mm(3.5),mm(6),mm(5))
   }
   if(iso in m){
    const y=m[iso]
-   add(iso,'mount',x,y,0,s+mm(2),mm(8),s+mm(2))
+   add(iso,'mount',x,y,0,s+mm(2),mm(8),sd+mm(2))
    add(iso,'cam',x+sign*mm(3),y,mm(3),mm(2),mm(9),mm(9))
    // Split the lever into short sections. Sine and cosine are monotone over 0–90 degrees.
    const r=(b.swing||0)*Math.PI/180,lo=from*r,hi=to*r
@@ -41,7 +41,7 @@ export function geometry(b,from=0,to=from,models=[]){
    sweep('pad',x-sign*mm(4),mm(12),mm(18),mm(18),mm(3))
   }
   if(stack in m&&b.posts===6){
-   const t=b.stacks[k],z=rear+s/2+t.z
+   const t=b.stacks[k],z=rear+sd/2+t.z
    add(stack,'plates',t.x,m[stack],z,mm(t.angle?9:18),mm(24),mm(t.angle?18:9),true)
    for(const dx of [-mm(6),mm(6)])add(stack,'guide rod',t.x+(t.angle?0:dx),h/2,z+(t.angle?-dx:0),mm(.85),h-mm(4),mm(.85))
   }
@@ -50,7 +50,7 @@ export function geometry(b,from=0,to=from,models=[]){
   const i=item.id
   if(!(i in m))continue
   const t=i===3?b.stacks[1]:i===6?b.stacks[0]:null
-  const x=t?t.x:i===0?0:i<3?a:-a,z=t?rear+s/2+t.z:0
+  const x=t?t.x:i===0?0:i<3?a:-a,z=t?rear+sd/2+t.z:0
   const [dx,dy,dz]=item.offset
   add(i,'GLB bounds',x+dx,m[i]+dy,z+dz,...item.size,i===0||!!t)
  }
@@ -86,7 +86,7 @@ export function collisions(b,rules={},models=[]){
    if(a.id===null)continue
    const [x,y,z]=a.center,[w,h,d]=a.half
    if(a.id===3||a.id===6){
-    const back=-(b.front+b.rear+1.5*b.s)
+    const back=-(b.front+b.rear+1.5*postDepth(b))
     report(a,null,Math.min(b.width/2-Math.abs(x)-w,z-d-back,back+b.rear-z-d),'bay'+a.id)
    }
    if(a.label!=='guide rod'){

@@ -1,5 +1,5 @@
 import {vtsHardwareLines,vtsPostSize} from './vtsHardware.js'
-import {mm,parts,repReference} from './model.js'
+import {mm,parts,repReference,postDepth} from './model.js'
 
 // Storefront snapshot. Prices are USD cents, never checkout authorization.
 // Model slots match the existing 3D publisher. Both Isolators use the same family photo.
@@ -9,7 +9,7 @@ export const listings=[
   description:'Roller carriages for a guided barbell. Front-hole latch, 28–30 mm bar.'},
  {id:'vts23',name:'VTS Rack Attachment 2×3 (pair)',group:'VTS',slots:[0],post:2,postDepth:3,cents:89900,
   handle:'vts-rack-attachment-pair-11',variant:'42077926359155',image:'vts',baseSku:'30002',
-  description:'Reference listing for rectangular 2×3 uprights.'},
+  description:'For nominal 2-inch wide × 3-inch deep uprights.'},
  {id:'vts22',name:'VTS Rack Attachment 2×2 (pair)',group:'VTS',slots:[0],post:2,cents:89900,
   handle:'vts-rack-attachment-pair-11',variant:'42077926424691',image:'vts',baseSku:'30003',
   description:'For nominal square 2×2 uprights. Confirm availability with Bulletproof.'},
@@ -30,13 +30,15 @@ export function inventory(entries=[]){
 }
 export function validPicks(b){
  return b.picks===undefined||!!b.picks&&typeof b.picks==='object'&&!Array.isArray(b.picks)&&
- Object.entries(b.picks).every(([key,id])=>/^[014]$/.test(key)&&key in b.mounts&&listings.some(p=>p.id===id&&!p.postDepth&&p.slots.includes(+key)))
+ Object.entries(b.picks).every(([key,id])=>/^[014]$/.test(key)&&key in b.mounts&&listings.some(p=>p.id===id&&p.slots.includes(+key)))
 }
 export function fitProduct(p,b){
  const near=(value,inches)=>Math.abs(value-mm(inches))<.05
  if(p.hidden)return 'Listing disabled locally'
- if(p.postDepth)return 'Reference only · rectangular 2×3 uprights are not modeled.'
- if(!near(b.s,p.post))return 'Check post size · requires nominal '+p.post+' in square'
+ const expectedDepth=p.postDepth??p.post
+ if(!near(b.s,p.post)||!near(postDepth(b),expectedDepth)){
+  return 'Check upright dimensions · requires '+p.post+' × '+expectedDepth+' in (width × depth)'
+ }
  if(p.id==='vts'&&b.name===repReference&&(!near(b.hole,1)||!near(b.pitch,2)))return 'PR-5000 reference requires 1 in holes and 2 in spacing'
  if(p.group==='VTS'){
   if(b.width>mm(43)+.05)return 'Above the tested 43 in inside width'

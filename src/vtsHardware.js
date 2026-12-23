@@ -19,7 +19,7 @@ export const vtsHardware={
  }
 }
 export function vtsPostSize(build){
- return {vts:3,vts22:2}[build.picks?.[0]]
+ return {vts:3,vts22:2,vts23:2}[build.picks?.[0]]
 }
 export function vtsHardwareLines(build){
  if(!vtsPostSize(build))return []
