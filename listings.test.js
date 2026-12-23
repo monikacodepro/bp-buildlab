@@ -164,7 +164,7 @@ test('Shopify link contains exactly one VTS pair package for each latch option',
   '30010CL':'42077932617843','30010L':'42077932617843'
  }
  for(const [latch,id] of Object.entries(variants)){
-  build.vtsHardware={latch,horns:'3000WH9'}
+  build.vtsHardware={latch}
   assert.equal(vtsPackageCartUrl(build),'https://bulletprooffitnessequipment.com/cart/'+id+':1')
  }
  assert.equal(vtsPackageCartUrl({...build,width:mm(44)}),null)
@@ -207,4 +207,22 @@ test('small VTS pairs keep each size-specific variant mapping',async()=>{
   assert.equal(vtsPackageCartUrl(build),'https://bulletprooffitnessequipment.com/cart/'+id+':1')
  }
  assert.equal(vtsPackageCartUrl({...build,s:mm(3),postDepth:mm(2)}),null)
+})
+
+test('Shopify cart includes selected 3×3 accessories with package quantities',async()=>{
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',horns:'3000WH9',handles:'30007',perch:'3000VTSSA'}
+ const cart='https://bulletprooffitnessequipment.com/cart/'
+ assert.equal(vtsPackageCartUrl(build),cart+
+  '42077926293619:1,42231322476659:1,41169896669299:1,42935883694195:2,42935775395955:2')
+ build.vtsHardware.horns='3000WH12'
+ build.vtsHardware.perch='3000VTSD'
+ assert.equal(vtsPackageCartUrl(build),cart+
+  '42077926293619:1,41440868925555:1,41169896669299:1,42935883694195:2')
+ assert.equal(vtsPackageCartUrl({...build,hole:mm(.75)}),null)
+ delete build.vtsHardware.horns
+ assert.equal(vtsPackageCartUrl(build),null)
 })

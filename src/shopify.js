@@ -1,5 +1,6 @@
 import {estimate,fitProduct,inventory,usd} from './listings.js'
-import {presets} from './model.js'
+import {mm,presets} from './model.js'
+import {vtsHardwareLines} from './vtsHardware.js'
 import {lines} from './checks.js'
 // Only exact configuration mappings are eligible for a Shopify payload.
 export const variants={}
@@ -27,13 +28,37 @@ export function vtsVariantId(size,latch){
  if(!Object.hasOwn(vtsVariantIds,size)||!Object.hasOwn(latchOption,latch))return null
  return vtsVariantIds[size][latchOption[latch]]
 }
+const vtsAccessoryVariants={
+ '3000WH9':'42231322476659',
+ '3000WH12':'41440868925555',
+ '30007':'41169896669299',
+ '3000VTSD':'42935883694195',
+ '3000VTSSA':'42935775395955'
+}
+function vtsAccessoryIssue(build){
+ if(build.picks?.[0]!=='vts')return ''
+ const {perch,handles,horns,latch}=build.vtsHardware??{}
+ if(perch&&![1,.625].some(size=>Math.abs(build.hole-mm(size))<.05))
+  return 'For the selected Trolley Perches, enter a 1 in or ⅝ in rack hole diameter in FitCheck.'
+ if(handles&&(!horns||!latch||latch.endsWith('L')))
+  return 'For ISO Handles, choose VTS weight horns and a 28–30 mm latch pair in Parts.'
+ return ''
+}
 export function vtsPackageCartUrl(build,settings){
  const size=build.picks?.[0]
  const id=vtsVariantId(size,build.vtsHardware?.latch)
  if(!id||!Object.hasOwn(build.mounts,0))return null
  const listing=inventory(settings).find(item=>item.id===size)
- if(fitProduct(listing,build))return null
- return 'https://bulletprooffitnessequipment.com/cart/'+id+':1'
+ if(fitProduct(listing,build)||vtsAccessoryIssue(build))return null
+ const quantities=new Map([[id,1]])
+ for(const part of vtsHardwareLines(build)){
+  const sku=part.split(' · ').at(-1)
+  if(!Object.hasOwn(vtsAccessoryVariants,sku))continue
+  const accessoryId=vtsAccessoryVariants[sku]
+  quantities.set(accessoryId,(quantities.get(accessoryId)??0)+1)
+ }
+ const items=Array.from(quantities,([variant,quantity])=>variant+':'+quantity)
+ return 'https://bulletprooffitnessequipment.com/cart/'+items.join(',')
 }
 export function updateVtsCheckout(build,settings){
  const section=document.getElementById('vtsCheckout')
@@ -45,8 +70,8 @@ export function updateVtsCheckout(build,settings){
  if(url)link.href=url
  else link.removeAttribute('href')
  status.textContent=url?
-  'Includes the selected VTS pair and hook package. Optional accessories and the reference rack are excluded.':
-  'Choose a latch pair and resolve any VTS mounting incompatibility to open the Shopify cart.'
+  'Includes the selected VTS pair, bundled hooks, and selected VTS accessories. The rack, separate hitch pins, and other attachments are excluded.':
+  (vtsAccessoryIssue(build)||'Choose a latch pair and resolve any VTS mounting incompatibility to open the Shopify cart.')
 }
 export function cartUI(read,settings=()=>[]){
  const el=id=>document.getElementById(id)
