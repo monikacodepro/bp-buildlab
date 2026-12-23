@@ -29,7 +29,7 @@ export function cartUI(read,settings=()=>[]){
  row.className='version'
  const variant=variants[item.key]
  const label=document.createElement('p')
- label.textContent=item.name+(item.estimateCents!=null?' · '+usd(item.estimateCents*item.quantity)+' estimated':'')+' · '+(variant?.available&&variant.id?'Local variant '+variant.id:'Unavailable · no active variant')
+ label.textContent=item.name+(item.included?' · Included in VTS package':item.estimateCents!=null?' · '+usd(item.estimateCents*item.quantity)+' estimated':'')+' · '+(variant?.available&&variant.id?'Local variant '+variant.id:'Unavailable · no active variant')
  row.append(label)
  for(const change of [-1,1]){
  const btn=document.createElement('button')
@@ -59,7 +59,9 @@ export function cartUI(read,settings=()=>[]){
  const build=read(),quote=estimate(build,settings())
  const items=products(build)
  for(const item of presets[build.name]?.referenceOnly?items.slice(1):items){
- item.estimateCents=quote.rows.find(row=>row.name===item.name)?.cents??null
+ const price=quote.rows.find(row=>row.name===item.name)
+ item.estimateCents=price?.cents??null
+ item.included=price?.included&&price.cents===0
  const found=rows.find(r=>r.key===item.key&&(r.estimateCents??null)===item.estimateCents)
  if(found)found.quantity+=item.quantity
  else rows.push(item)

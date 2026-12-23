@@ -122,3 +122,32 @@ test('loaded width is screened against the chosen VTS horn length',async()=>{
  build.thickness=mm(12.1)
  assert.match(assess(build,{},[]).join(' '),/exceeds the selected 12 in horn/)
 })
+
+test('published cable travel matches Rev C for each supported rack height',async()=>{
+ const {presets}=await import('./src/model.js')
+ const rogue=presets['Rogue FM-6 Twin'].publishedCableTravel
+ const ares=presets['REP Ares 2.0'].publishedCableTravel
+ assert.deepEqual(rogue,{
+  [mm(80)]:{250:mm(74.7),300:mm(65)},
+  [mm(90)]:{250:mm(94.7),300:mm(85)},
+  [mm(100)]:{250:mm(114.7),300:mm(105)}
+ })
+ assert.deepEqual(ares,{[mm(80)]:mm(71.3),[mm(93)]:mm(94.9)})
+})
+
+test('VTS estimate includes the selected hook once and prices separate accessories',()=>{
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ assert.equal(estimate(build).subtotalCents,89900)
+ assert.equal(estimate(build).unpriced,1)
+ build.vtsHardware.latch='30010CS'
+ assert.equal(estimate(build).subtotalCents,91900)
+ build.vtsHardware={latch:'30010CS',horns:'3000WH9',handles:'30007',perch:'3000VTSSA'}
+ const quote=estimate(build)
+ assert.equal(quote.subtotalCents,156399)
+ assert.equal(quote.rows.find(row=>row.sku==='30010CS').cents,0)
+ assert.equal(quote.rows.filter(row=>row.sku==='3000VTSSA').length,2)
+ assert.equal(quote.unpriced,1)
+})

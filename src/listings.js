@@ -37,13 +37,29 @@ export function fitProduct(p,b){
  }else if((b.hole&&!near(b.hole,1))||(b.pin&&!near(b.pin,1)))return 'Check the 1 in pin option'
  return ''
 }
+// Active Shopify CSV listings. Hook options are included in the VTS package.
+const vtsAccessoryPrices={
+ '30007':12999,
+ '3000WH9':11900,
+ '3000WH12':12900,
+ '3000VTSD':9900,
+ '3000VTSSA':9900
+}
 export function estimate(b,entries){
  const items=inventory(entries),rows=[]
  for(const key of Object.keys(b.mounts)){
   const p=items.find(item=>item.id===b.picks?.[key]&&item.slots.includes(+key))
   if(!p)continue
   const issue=fitProduct(p,b)
-  rows.push({slot:+key,mount:parts[key],name:p.name,sku:p.sku||null,variant:p.variant,source:source(p),issue,cents:issue?null:p.cents})
+  const latch=p.id==='vts'?b.vtsHardware?.latch:undefined
+  const cents=p.cents+(latch?.startsWith('30010')?2000:0)
+  rows.push({slot:+key,latch,mount:parts[key],name:p.name,sku:p.sku||null,variant:p.variant,source:source(p),issue,cents:issue?null:cents})
+ }
+ const vts=rows.find(row=>row.slot===0&&b.picks?.[0]==='vts')
+ for(const name of vtsHardwareLines(b)){
+  const sku=name.split(' · ').at(-1)
+  const included=sku===vts?.latch
+  rows.push({name,sku,included,cents:included?(vts.cents==null?null:0):(vtsAccessoryPrices[sku]??null)})
  }
  const priced=rows.filter(r=>r.cents!==null)
  return {currency:'USD',basis:'Product estimates only. Excludes unmapped items, tax and shipping.',rows,

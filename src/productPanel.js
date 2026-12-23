@@ -24,7 +24,9 @@ export function productPanel(b,entries,choose){
   const hasPrices=quote.rows.some(row=>row.cents!==null)
   node(box,'b',hasPrices?'Estimated attachments · '+usd(quote.subtotalCents):'No priced attachments in this build')
   for(const row of quote.rows){
-   node(box,'div',row.mount+' · '+row.name+' · '+(row.issue||usd(row.cents)),row.issue?'problem':'')
+   const label=(row.mount?row.mount+' · ':'')+row.name
+   const price=row.issue||(row.cents==null?'Unpriced':row.included?'Included in VTS package':usd(row.cents))
+   node(box,'div',label+' · '+price,row.issue?'problem':'')
   }
   if(id==='reviewEstimate'&&b.name==='REP Ares 2.0'){
    node(box,'b','VTS with Ares · Placement guidance')
@@ -56,6 +58,7 @@ export function productPanel(b,entries,choose){
   }
  }
  for(const row of quote.rows){
+  if(row.slot==null)continue
   const btn=el('parts').querySelector('[data-slot="'+row.slot+'"]')
   if(btn)btn.style.setProperty('--thumb','url("'+photos[items.find(p=>p.variant===row.variant).image]+'")')
  }
@@ -75,7 +78,7 @@ export function productPanel(b,entries,choose){
    link.href=source(p)
    link.target='_blank'
    link.rel='noopener noreferrer'
-   node(info,'div',usd(p.cents)+' · '+p.post+'×'+p.post+' in','rate')
+   node(info,'div',(p.id==='vts'?'From ':'')+usd(p.cents)+' · '+p.post+'×'+p.post+' in','rate')
    node(info,'div',p.description)
    node(info,'div',(p.sku?'SKU '+p.sku+' · ':'')+'Variant '+p.variant,'muted')
    if(p.id==='vts'&&b.name===repReference){
