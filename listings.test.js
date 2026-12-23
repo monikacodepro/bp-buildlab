@@ -149,7 +149,7 @@ test('VTS estimate includes the selected hook once and prices separate accessori
  assert.equal(quote.subtotalCents,156399)
  assert.equal(quote.rows.find(row=>row.sku==='30010CS').cents,0)
  assert.equal(quote.rows.filter(row=>row.sku==='3000VTSSA').length,2)
- assert.equal(quote.unpriced,1)
+ assert.equal(quote.unpriced,2)
 })
 
 test('Shopify link contains exactly one VTS pair package for each latch option',async()=>{
@@ -225,4 +225,21 @@ test('Shopify cart includes selected 3×3 accessories with package quantities',a
  assert.equal(vtsPackageCartUrl({...build,hole:mm(.75)}),null)
  delete build.vtsHardware.horns
  assert.equal(vtsPackageCartUrl(build),null)
+})
+
+test('hitch-pin latch adds a separate unpriced requirement without adding a Shopify item',async()=>{
+ const {lines}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30010CS'}
+ const pins=row=>row.name.startsWith('Rack-matched horizontal hitch pins')
+ assert.equal(lines(build).filter(pins).length,1)
+ assert.equal(estimate(build).subtotalCents,91900)
+ assert.equal(estimate(build).unpriced,2)
+ assert.equal(vtsPackageCartUrl(build),'https://bulletprooffitnessequipment.com/cart/42077926326387:1')
+ build.vtsHardware.latch='30009S'
+ assert.equal(lines(build).filter(pins).length,0)
+ assert.equal(estimate(build).unpriced,1)
 })

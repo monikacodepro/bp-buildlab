@@ -51,6 +51,11 @@ export function vtsPerchNotice(build){
   ' the lowest resting height by '+(absorber?'4¼':'2⅞')+
   ' in. Requires 3×3 uprights. '+(absorber?'Spring compression under load is unverified.':'')
 }
+// MNT-005. The matrix identifies separate rack-matched pins, without a sellable SKU.
+export function vtsRequiredPins(build){
+ return vtsPostSize(build)&&build.vtsHardware?.latch?.startsWith('30010')?
+  'Rack-matched horizontal hitch pins (required separately)':''
+}
 export function vtsHardwareNotice(build){
  if(!vtsPostSize(build))return ''
  const latch=build.vtsHardware?.latch

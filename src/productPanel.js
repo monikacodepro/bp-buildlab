@@ -42,7 +42,7 @@ export function productPanel(b,entries,choose){
    node(box,'div',handlesNotice,handlesNotice.startsWith('ISO Handles:')?'problem':'muted')
   const perchNotice=vtsPerchNotice(b)
   if(id==='reviewEstimate'&&perchNotice)node(box,'div',perchNotice,'muted')
-  node(box,'div',quote.unpriced+' unpriced, including the rack. USD before tax and shipping.','muted')
+  node(box,'div',quote.unpriced+' unpriced parts-list entries, including the rack. USD before tax and shipping.','muted')
   if(id==='reviewEstimate'&&quote.unpriced){
    const remainingPrices=new Map()
    for(const row of quote.rows){

@@ -1,4 +1,4 @@
-import {vtsHardwareLines,vtsPostSize} from './vtsHardware.js'
+import {vtsHardwareLines,vtsPostSize,vtsRequiredPins} from './vtsHardware.js'
 import {fitProduct,listings} from './listings.js'
 import {mm,parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
@@ -76,6 +76,8 @@ export function lines(b){
  add([3,6].includes(id)?'Stack '+b.stacks[id===3?1:0].load+' lb':parts[i].replace(/^(Left|Right) /,''))
  }
  for(const name of vtsHardwareLines(b))add(name)
+ const pins=vtsRequiredPins(b)
+ if(pins)add(pins)
  return [...counts].map(([name,quantity])=>({name,quantity}))
 }
 
