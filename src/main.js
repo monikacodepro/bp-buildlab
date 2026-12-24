@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsLiteAccessoryNotice,vtsPerchExclusion} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -195,6 +195,9 @@ el('cart').onclick=()=>{
  if(hornLoadingNotice)csvRows.push(['VTS weight horn note: '+hornLoadingNotice,'','','',''])
  const liteNotice=vtsLiteAccessoryNotice(b)
  if(liteNotice)csvRows.push(['VTS Lite compatibility note: '+liteNotice,'','','',''])
+ const aresCheck=vtsAresCheck(b)
+ const aresNote=[aresCheck.issue,aresCheck.note].filter(Boolean).join(' ')
+ if(aresNote)csvRows.push(['Ares placement note: '+aresNote,'','','',''])
  if(hardwareNotice)csvRows.push(['VTS hardware note: '+hardwareNotice,'','','',''])
  const csv=csvRows.map(row=>row.map(quote).join(',')).join('\r\n')
  downloadBuildFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
@@ -440,6 +443,28 @@ function render(){
    }
    label.append(select)
    hardware.append(label)
+  }
+  if(b.picks?.[0]==='vts'&&b.name==='REP PR-5000'){
+   const label=document.createElement('label')
+   label.textContent='VTS placement with Ares'
+   const select=document.createElement('select')
+   select.add(new Option('No Ares in this setup',''))
+   for(const [value,text] of Object.entries(vtsAresOptions))select.add(new Option(text,value))
+   select.value=b.vtsAresPlacement??''
+   select.onchange=()=>{
+    if(select.value)b.vtsAresPlacement=select.value
+    else delete b.vtsAresPlacement
+    render()
+   }
+   label.append(select)
+   hardware.append(label)
+   const placement=vtsAresCheck(b)
+   if(placement.issue||placement.note){
+    const status=document.createElement('p')
+    status.className=placement.issue?'problem':''
+    status.textContent=[placement.issue,placement.note].filter(Boolean).join(' ')
+    hardware.append(status)
+   }
   }
   const note=document.createElement('p')
   const holeField=needsVtsThroughHole(b)?'vtsThroughHole':needsVtsFrontHole(b)?'vtsFrontHole':null

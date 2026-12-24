@@ -466,3 +466,22 @@ test('3×3 trolley supports are excluded from both smaller VTS sizes',async()=>{
   assert.equal(vtsPackageCartUrl(build),'https://bulletprooffitnessequipment.com/cart/'+id+':1')
  }
 })
+
+test('Ares placement checks the workbook rule without claiming clearance',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ build.vtsFrontHole=true
+ build.vtsAresPlacement='conflict'
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/above the Ares trolley/)
+ assert.equal(vtsPackageCartUrl(build),null)
+ build.vtsAresPlacement='correct'
+ assert.ok(vtsPackageCartUrl(build))
+ assert.match(assess(build,{},[]).join(' '),/loaded-plate clearance are unverified/)
+ build.vtsAresPlacement='unverified'
+ assert.match(assess(build,{},[]).join(' '),/Ares placement unverified/)
+})

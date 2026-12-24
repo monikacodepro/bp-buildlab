@@ -23,6 +23,21 @@ export const vtsHardware={
 // MNT-001 lists these exclusions for the standard 3×3 VTS on the PR-5000.
 export const excludedVtsBars=['Rogue MG4CN','Rogue CB4','Transformer Bar','Kabuki Kadillac',
  'EliteFTS Multi-Grip','REP SSB','Prime Super Squat']
+// MNT-002 and CLR-002 specify relative placement, without verifying clearance.
+export const vtsAresOptions={
+ unverified:'Ares installed · placement unverified',
+ correct:'VTS above Ares trolley · latch faces into rack',
+ conflict:'VTS not above Ares trolley or latch faces out'
+}
+export function vtsAresCheck(build){
+ const placement=build.picks?.[0]==='vts'&&build.name==='REP PR-5000'?build.vtsAresPlacement:undefined
+ if(!placement)return {issue:'',note:''}
+ const rule='The VTS must sit above the Ares trolley with the latch facing into the rack.'
+ const clearance='Full travel and loaded-plate clearance are unverified.'
+ if(placement==='conflict')return {issue:rule,note:clearance}
+ if(placement==='unverified')return {issue:'',note:'Ares placement unverified. '+rule+' '+clearance}
+ return {issue:'',note:'Ares placement matches the workbook rule. '+clearance}
+}
 export function vtsBarIssue(build){
  if(build.picks?.[0]!=='vts'||!excludedVtsBars.includes(build.vtsBar))return ''
  return build.vtsBar+' is listed as incompatible with the standard VTS 3×3 pair in the workbook.'
