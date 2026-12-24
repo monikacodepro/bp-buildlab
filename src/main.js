@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -439,21 +439,31 @@ function render(){
   }
   const note=document.createElement('p')
   const holeField=needsVtsThroughHole(b)?'vtsThroughHole':needsVtsFrontHole(b)?'vtsFrontHole':null
-  if(holeField){
+  const confirmations=[]
+  if(holeField)confirmations.push([holeField,holeField==='vtsThroughHole'?'Lateral through-holes':'Front-facing holes','Present','Absent'])
+  if(vtsPostSize(b)===3)confirmations.push(['vtsTopAccess','Top-of-upright access','Available','Blocked'])
+  for(const [key,name,yes,no] of confirmations){
    const label=document.createElement('label')
-   label.textContent=holeField==='vtsThroughHole'?'Lateral through-holes':'Front-facing holes'
+   label.textContent=name
    const select=document.createElement('select')
    select.add(new Option('Unverified',''))
-   select.add(new Option('Present','yes'))
-   select.add(new Option('Absent','no'))
-   select.value=b[holeField]==null?'':b[holeField]?'yes':'no'
+   select.add(new Option(yes,'yes'))
+   select.add(new Option(no,'no'))
+   select.value=b[key]==null?'':b[key]?'yes':'no'
    select.onchange=()=>{
-    if(select.value)b[holeField]=select.value==='yes'
-    else delete b[holeField]
+    if(select.value)b[key]=select.value==='yes'
+    else delete b[key]
     render()
    }
    label.append(select)
    hardware.append(label)
+  }
+  const topAccessIssue=vtsTopAccessIssue(b)
+  if(topAccessIssue){
+   const warning=document.createElement('p')
+   warning.className='problem'
+   warning.textContent=topAccessIssue
+   hardware.append(warning)
   }
   note.textContent=vtsHardwareNotice(b)
   hardware.append(note)

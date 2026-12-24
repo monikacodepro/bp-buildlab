@@ -338,3 +338,21 @@ test('front-hole latch distinguishes absent, present and unverified front-facing
  assert.ok(vtsPackageCartUrl(build))
  assert.equal(assess(build,{},[])[0],'Dimensional fit within modeled scope')
 })
+
+test('blocked upright tops flag VTS installation and hide the Shopify link',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ build.vtsFrontHole=true
+ assert.match(assess(build,{},[]).join(' '),/Installation access: confirm/)
+ build.vtsTopAccess=false
+ assert.ok(valid(build))
+ assert.equal(vtsPackageCartUrl(build),null)
+ assert.match(assess(build,{},[]).join(' '),/requires access to the tops/)
+ build.vtsTopAccess=true
+ assert.ok(vtsPackageCartUrl(build))
+ assert.doesNotMatch(assess(build,{},[]).join(' '),/Installation access: confirm/)
+})

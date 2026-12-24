@@ -1,4 +1,4 @@
-import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue} from './vtsHardware.js'
+import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue} from './vtsHardware.js'
 import {fitProduct,listings} from './listings.js'
 import {mm,parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
@@ -35,6 +35,10 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
   if(latch?.endsWith('L'))issues.push('ISO Handles require a 28–30 mm VTS latch pair.')
   if(!b.vtsHardware.horns)missing.push('Select VTS weight horns to complete the ISO Handles plate-loading setup.')
  }
+ const topAccessIssue=vtsTopAccessIssue(b)
+ if(topAccessIssue)issues.push(topAccessIssue)
+ else if(vtsPostSize(b)===3&&b.vtsTopAccess!==true)
+  scopeNotes.push('Installation access: confirm access to the top of both uprights in Parts.')
  const frontHoleIssue=vtsFrontHoleIssue(b)
  if(frontHoleIssue)issues.push(frontHoleIssue)
  else if(needsVtsFrontHole(b)&&b.vtsFrontHole!==true)

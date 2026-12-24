@@ -69,6 +69,10 @@ export function vtsPerchNotice(build){
 }
 // MNT-005. The matrix identifies separate rack-matched pins, without a sellable SKU.
 // MNT-004 covers the standard front-hole latch on a 3×3 upright.
+export function vtsTopAccessIssue(build){
+ return build.picks?.[0]==='vts'&&build.vtsTopAccess===false?
+  'The standard VTS 3×3 pair requires access to the tops of the uprights for installation.':''
+}
 export function needsVtsFrontHole(build){
  return build.picks?.[0]==='vts'&&!!build.vtsHardware?.latch?.startsWith('30009')
 }
