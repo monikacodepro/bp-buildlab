@@ -1,7 +1,7 @@
 import iso from './product-images/iso.jpg?inline'
 import vts from './product-images/vts.jpg?inline'
 import lite from './product-images/lite.jpg?inline'
-import {vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,vtsHornLoadingNotice,vtsLiteAccessoryNotice} from './vtsHardware.js'
+import {vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,vtsHornLoadingNotice,vtsLiteAccessoryNotice,vtsPerchExclusion} from './vtsHardware.js'
 import {lines} from './checks.js'
 import {repReference} from './model.js'
 import {inventory,fitProduct,source,usd,estimate} from './listings.js'
@@ -22,9 +22,9 @@ export function productPanel(b,entries,choose){
   const box=el(id)
   box.replaceChildren()
   const hasPrices=quote.rows.some(row=>row.cents!==null)
-  const liteNotice=vtsLiteAccessoryNotice(b)
+  const accessoryExclusion=vtsLiteAccessoryNotice(b)||vtsPerchExclusion(b)
   node(box,'b',hasPrices?'Estimated attachments · '+usd(quote.subtotalCents):'No priced attachments in this build')
-  if(liteNotice)node(box,'p',liteNotice,'problem')
+  if(accessoryExclusion)node(box,'p',accessoryExclusion,'problem')
   if(id==='reviewEstimate'&&b.vtsHornLoadBalanced===false){
    const loadingNotice=vtsHornLoadingNotice(b)
    if(loadingNotice)node(box,'p',loadingNotice,'problem')

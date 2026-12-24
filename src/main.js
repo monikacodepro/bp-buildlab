@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsLiteAccessoryNotice} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsLiteAccessoryNotice,vtsPerchExclusion} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -187,7 +187,7 @@ el('cart').onclick=()=>{
   ['Estimated subtotal before tax and shipping','',pricing.unpriced,pricing.rows.some(row=>row.cents!==null)?(pricing.subtotalCents/100).toFixed(2):'','']
  ]
  const hardwareNotice=vtsHardwareNotice(b)
- const perchNotice=vtsPerchNotice(b)
+ const perchNotice=vtsPerchNotice(b)||vtsPerchExclusion(b)
  const handlesNotice=vtsHandlesNotice(b)
  if(handlesNotice)csvRows.push(['VTS handles note: '+handlesNotice,'','','',''])
  if(perchNotice)csvRows.push(['VTS trolley support note: '+perchNotice,'','','',''])

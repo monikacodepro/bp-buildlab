@@ -447,3 +447,22 @@ test('switching to VTS Lite excludes standard horns and handles from the parts l
  assert.ok(lines(build).every(row=>!row.name.includes('3000WH9')&&!row.name.includes('30007')))
  assert.equal(estimate(build).subtotalCents,59900)
 })
+
+test('3×3 trolley supports are excluded from both smaller VTS sizes',async()=>{
+ const {lines}=await import('./src/checks.js')
+ const {vtsPerchExclusion}=await import('./src/vtsHardware.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('Custom rack')
+ build.mounts[0]=mm(40)
+ build.s=mm(2)
+ build.vtsHardware={latch:'30009S',perch:'3000VTSSA'}
+ for(const [size,depth,id] of [
+  ['vts22',2,'42077926424691'],['vts23',3,'42077926359155']
+ ]){
+  build.picks={0:size}
+  build.postDepth=mm(depth)
+  assert.match(vtsPerchExclusion(build),/require 3×3 uprights/)
+  assert.ok(lines(build).every(row=>!row.name.includes('3000VTSD')&&!row.name.includes('3000VTSSA')))
+  assert.equal(vtsPackageCartUrl(build),'https://bulletprooffitnessequipment.com/cart/'+id+':1')
+ }
+})

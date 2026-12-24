@@ -65,6 +65,11 @@ export function vtsPerchIssue(build){
   return 'The selected Trolley Perches require 1 in or ⅝ in rack holes.'
  return ''
 }
+// MNT-007 excludes 2×2 and 2×3 uprights from the trolley perch system.
+export function vtsPerchExclusion(build){
+ if(vtsPostSize(build)!==2)return ''
+ return 'Trolley Perches and their optional Shock Absorbers require 3×3 uprights. They are excluded from this build.'
+}
 export function vtsPerchNotice(build){
  if(build.picks?.[0]!=='vts'||!build.vtsHardware?.perch)return ''
  const absorber=build.vtsHardware.perch==='3000VTSSA'
