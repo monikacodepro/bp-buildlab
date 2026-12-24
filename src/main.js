@@ -441,7 +441,20 @@ function render(){
   const holeField=needsVtsThroughHole(b)?'vtsThroughHole':needsVtsFrontHole(b)?'vtsFrontHole':null
   const confirmations=[]
   if(holeField)confirmations.push([holeField,holeField==='vtsThroughHole'?'Lateral through-holes':'Front-facing holes','Present','Absent'])
-  if(needsVtsFrontHole(b))confirmations.push(['vtsHookTips','Compatible hook tips','Fitted','Missing'])
+  if(needsVtsFrontHole(b)){
+   confirmations.push(['vtsHookTips','Compatible hook tips','Fitted','Missing'])
+   const label=document.createElement('label')
+   const tilt=document.createElement('input')
+   tilt.type='checkbox'
+   tilt.checked=b.vtsAsymmetricTilt===true
+   tilt.onchange=()=>{
+    if(tilt.checked)b.vtsAsymmetricTilt=true
+    else delete b.vtsAsymmetricTilt
+    render()
+   }
+   label.append(tilt,' Planned use includes pronounced uneven bar tilt')
+   hardware.append(label)
+  }
   if(vtsPostSize(b)===3)confirmations.push(['vtsTopAccess','Top-of-upright access','Available','Blocked'])
   for(const [key,name,yes,no] of confirmations){
    const label=document.createElement('label')

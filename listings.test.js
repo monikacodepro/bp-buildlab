@@ -378,3 +378,21 @@ test('front-hole hook tips are checked only for the applicable latch',async()=>{
  assert.ok(vtsPackageCartUrl(build))
  assert.match(vtsHardwareNotice({...build,hole:mm(.625)}),/HTVTS retrofit/)
 })
+
+test('workbook bar-tilt advisory applies to front-hole latches without blocking checkout',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsHardwareNotice}=await import('./src/vtsHardware.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ build.vtsFrontHole=true
+ build.vtsAsymmetricTilt=true
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/uneven bar tilt/)
+ assert.match(vtsHardwareNotice(build),/uneven bar tilt/)
+ assert.ok(vtsPackageCartUrl(build))
+ build.vtsHardware.latch='30010CS'
+ assert.doesNotMatch(vtsHardwareNotice(build),/uneven bar tilt/)
+})

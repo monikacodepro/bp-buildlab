@@ -76,6 +76,10 @@ export function vtsTopAccessIssue(build){
 export function needsVtsFrontHole(build){
  return build.picks?.[0]==='vts'&&!!build.vtsHardware?.latch?.startsWith('30009')
 }
+export function vtsBarTiltNotice(build){
+ return needsVtsFrontHole(build)&&build.vtsAsymmetricTilt===true?
+  'Front-hole hooks are not recommended for pronounced uneven bar tilt. The workbook recommends a hitch-pin latch for this use.':''
+}
 export function vtsHookTipsIssue(build){
  return needsVtsFrontHole(build)&&build.vtsHookTips===false?
   'The selected VTS front-hole latch requires compatible hook tips.':''
@@ -116,7 +120,7 @@ export function vtsHardwareNotice(build){
   'Compatible hook tips marked fitted.':'Compatible hook tips unverified.')
  const legacy=build.hole!=null&&Math.abs(build.hole-mm(.625))<.05?
   ' The workbook calls for HTVTS retrofit tips on legacy silver hooks used with ⅝ in holes.':''
- return [note,holeStatus,tipStatus].join(' ')+legacy
+ return [note,holeStatus,tipStatus,vtsBarTiltNotice(build)].filter(Boolean).join(' ')+legacy
 }
 
 export function validVtsHardware(value){
