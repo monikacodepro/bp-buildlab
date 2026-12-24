@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -480,6 +480,21 @@ function render(){
    hardware.append(warning)
   }
   note.textContent=vtsHardwareNotice(b)
+  if(needsVtsThroughHole(b)){
+   const label=document.createElement('label')
+   label.textContent='Nominal hitch-pin size'
+   const select=document.createElement('select')
+   select.add(new Option('Unverified',''))
+   for(const size of hitchPinSizes)select.add(new Option(hitchPinSizeLabel(size),size))
+   select.value=b.vtsHitchPinSize??''
+   select.onchange=()=>{
+    if(select.value)b.vtsHitchPinSize=Number(select.value)
+    else delete b.vtsHitchPinSize
+    render()
+   }
+   label.append(select)
+   hardware.append(label)
+  }
   hardware.append(note)
   const handlesNotice=vtsHandlesNotice(b)
   if(handlesNotice){

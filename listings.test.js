@@ -396,3 +396,21 @@ test('workbook bar-tilt advisory applies to front-hole latches without blocking 
  build.vtsHardware.latch='30010CS'
  assert.doesNotMatch(vtsHardwareNotice(build),/uneven bar tilt/)
 })
+
+test('nominal hitch-pin size is checked independently of measured diameter',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30010CS'}
+ build.vtsThroughHole=true
+ build.vtsHitchPinSize=.625
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/nominal hitch pin does not match/)
+ build.vtsHitchPinSize=1
+ const fit=assess(build,{},[]).join(' ')
+ assert.match(fit,/Nominal hitch-pin size matches/)
+ assert.match(fit,/Enter the measured diameter/)
+ build.vtsHardware.latch='30009S'
+ assert.doesNotMatch(assess(build,{},[]).join(' '),/Nominal hitch-pin size/)
+})

@@ -1,4 +1,4 @@
-import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue,vtsBarTiltNotice} from './vtsHardware.js'
+import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue,vtsBarTiltNotice,vtsHitchPinSizeCheck} from './vtsHardware.js'
 import {fitProduct,listings} from './listings.js'
 import {mm,parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
@@ -49,6 +49,9 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
  if(frontHoleIssue)issues.push(frontHoleIssue)
  else if(needsVtsFrontHole(b)&&b.vtsFrontHole!==true)
   missing.push('Confirm whether the uprights have front-facing holes in Parts.')
+ const hitchPinSize=vtsHitchPinSizeCheck(b)
+ if(hitchPinSize.issue)issues.push(hitchPinSize.issue)
+ if(hitchPinSize.note)scopeNotes.push(hitchPinSize.note)
  const throughHoleIssue=vtsThroughHoleIssue(b)
  if(throughHoleIssue)issues.push(throughHoleIssue)
  else if(needsVtsThroughHole(b)&&b.vtsThroughHole!==true)

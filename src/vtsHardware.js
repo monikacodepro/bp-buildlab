@@ -91,6 +91,18 @@ export function vtsFrontHoleIssue(build){
 export function needsVtsThroughHole(build){
  return build.picks?.[0]==='vts'&&!!build.vtsHardware?.latch?.startsWith('30010')
 }
+// MNT-005 identifies separate 1 in and ⅝ in nominal hitch pins.
+export const hitchPinSizes=[1,.625]
+export const hitchPinSizeLabel=size=>size===1?'1 in':'⅝ in'
+export function vtsHitchPinSizeCheck(build){
+ if(!needsVtsThroughHole(build))return {issue:'',note:''}
+ const size=build.vtsHitchPinSize
+ const holeSize=hitchPinSizes.find(value=>Math.abs(build.hole-mm(value))<.05)
+ if(!holeSize)return {issue:'',note:'Nominal hitch-pin match is unverified. The workbook lists 1 in and ⅝ in rack hole options.'}
+ if(size==null)return {issue:'',note:'Select the nominal hitch-pin size in Parts to compare it with the rack hole.'}
+ if(size!==holeSize)return {issue:'The selected '+hitchPinSizeLabel(size)+' nominal hitch pin does not match the '+hitchPinSizeLabel(holeSize)+' rack hole.',note:''}
+ return {issue:'',note:'Nominal hitch-pin size matches the rack hole. FitCheck still uses the actual measured pin diameter.'}
+}
 export function vtsThroughHoleIssue(build){
  return needsVtsThroughHole(build)&&build.vtsThroughHole===false?
   'The selected VTS hitch-pin latch requires lateral through-holes in the uprights.':''
@@ -108,6 +120,8 @@ export function vtsHardwareNotice(build){
   if(needsVtsThroughHole(build)){
    notes.push(vtsThroughHoleIssue(build)||(build.vtsThroughHole===true?
     'Lateral through-holes marked present.':'Lateral through-holes required. Presence unverified.'))
+   const sizeCheck=vtsHitchPinSizeCheck(build)
+   notes.push(sizeCheck.issue||sizeCheck.note)
    if(latch==='30010L')notes.push('The workbook flags the long straight hook for possible mid-rep catching near the upright.')
   }
   return notes.join(' ')
