@@ -1,4 +1,4 @@
-import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue} from './vtsHardware.js'
+import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue} from './vtsHardware.js'
 import {fitProduct,listings} from './listings.js'
 import {mm,parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
@@ -39,6 +39,10 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
  if(topAccessIssue)issues.push(topAccessIssue)
  else if(vtsPostSize(b)===3&&b.vtsTopAccess!==true)
   scopeNotes.push('Installation access: confirm access to the top of both uprights in Parts.')
+ const hookTipsIssue=vtsHookTipsIssue(b)
+ if(hookTipsIssue)issues.push(hookTipsIssue)
+ else if(needsVtsFrontHole(b)&&b.vtsHookTips!==true)
+  scopeNotes.push('Hook tips: confirm that compatible tips are fitted in Parts.')
  const frontHoleIssue=vtsFrontHoleIssue(b)
  if(frontHoleIssue)issues.push(frontHoleIssue)
  else if(needsVtsFrontHole(b)&&b.vtsFrontHole!==true)

@@ -76,6 +76,10 @@ export function vtsTopAccessIssue(build){
 export function needsVtsFrontHole(build){
  return build.picks?.[0]==='vts'&&!!build.vtsHardware?.latch?.startsWith('30009')
 }
+export function vtsHookTipsIssue(build){
+ return needsVtsFrontHole(build)&&build.vtsHookTips===false?
+  'The selected VTS front-hole latch requires compatible hook tips.':''
+}
 export function vtsFrontHoleIssue(build){
  return needsVtsFrontHole(build)&&build.vtsFrontHole===false?
   'The selected VTS front-hole latch requires front-facing holes in the uprights.':''
@@ -106,8 +110,13 @@ export function vtsHardwareNotice(build){
  }
  const note='Front-hole hooks require front-facing holes and compatible hook tips.'
  if(!needsVtsFrontHole(build))return note
- return note+' '+(vtsFrontHoleIssue(build)||(build.vtsFrontHole===true?
-  'Front-facing holes marked present.':'Front-facing holes unverified.'))
+ const holeStatus=vtsFrontHoleIssue(build)||(build.vtsFrontHole===true?
+  'Front-facing holes marked present.':'Front-facing holes unverified.')
+ const tipStatus=vtsHookTipsIssue(build)||(build.vtsHookTips===true?
+  'Compatible hook tips marked fitted.':'Compatible hook tips unverified.')
+ const legacy=build.hole!=null&&Math.abs(build.hole-mm(.625))<.05?
+  ' The workbook calls for HTVTS retrofit tips on legacy silver hooks used with ⅝ in holes.':''
+ return [note,holeStatus,tipStatus].join(' ')+legacy
 }
 
 export function validVtsHardware(value){

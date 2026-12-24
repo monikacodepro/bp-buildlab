@@ -356,3 +356,25 @@ test('blocked upright tops flag VTS installation and hide the Shopify link',asyn
  assert.ok(vtsPackageCartUrl(build))
  assert.doesNotMatch(assess(build,{},[]).join(' '),/Installation access: confirm/)
 })
+
+test('front-hole hook tips are checked only for the applicable latch',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsHardwareNotice}=await import('./src/vtsHardware.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ build.vtsFrontHole=true
+ assert.match(assess(build,{},[]).join(' '),/Hook tips: confirm/)
+ build.vtsHookTips=false
+ assert.ok(valid(build))
+ assert.equal(vtsPackageCartUrl(build),null)
+ assert.match(assess(build,{},[]).join(' '),/requires compatible hook tips/)
+ build.vtsHardware.latch='30010CS'
+ assert.ok(vtsPackageCartUrl(build))
+ build.vtsHardware.latch='30009S'
+ build.vtsHookTips=true
+ assert.ok(vtsPackageCartUrl(build))
+ assert.match(vtsHardwareNotice({...build,hole:mm(.625)}),/HTVTS retrofit/)
+})
