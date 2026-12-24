@@ -1,5 +1,5 @@
 import {inventory,source} from './listings.js'
-import {products,variants} from './shopify.js'
+import {checkoutMappings,checkoutVariantId,products,variants} from './shopify.js'
 export let catalog={presets:[],variants:[],rules:{gap:0,clearance:0}}
 export function applyCatalog(data){
  catalog=data
@@ -84,6 +84,62 @@ export function dashboard({api,bind,read,list,refresh,tab}){
    const hidden=input(card,'Hide listing',p.hidden,'checkbox')
    button(card,'Save product',()=>save({kind:'listings',name:p.id,value:{sku:sku.value,cents:Math.round(price.valueAsNumber*100),hidden:hidden.checked}}))
    if(catalog.listings?.some(e=>e.name===p.id))button(card,'Restore listing',()=>save({kind:'listings',name:p.id,removeEntry:true}))
+  }
+  node(panel,'h2','VTS Shopify checkout mappings')
+  node(panel,'p','These IDs control the Shopify cart link in the server-backed builder. The GitHub Pages demo uses the bundled defaults.')
+  const picker=node(panel,'section','')
+  picker.className='version'
+  node(picker,'h3','Shopify variant picker')
+  const search=input(picker,'Product or SKU','')
+  search.maxLength=150
+  const targetLabel=node(picker,'label','Checkout mapping')
+  const target=node(targetLabel,'select','')
+  for(const item of checkoutMappings){
+   target.add(new Option(item.label+' · '+checkoutVariantId(item.name,catalog.checkout),item.name))
+  }
+  const results=node(picker,'div','')
+  results.setAttribute('aria-live','polite')
+  let selected
+  let searched=''
+  async function lookup(after=null){
+   selected=undefined
+   results.textContent='Loading Shopify variants…'
+   const reply=await api('shopifyVariants',{query:searched,after})
+   results.replaceChildren()
+   if(!reply.connected){
+    results.textContent='Shopify is not connected. Configure the server connection to search live variants.'
+    return
+   }
+   if(!reply.variants.length)node(results,'p','No variants found.')
+   const choiceLabel=node(results,'label','Shopify variant')
+   const choices=node(choiceLabel,'select','')
+   choices.add(new Option('Choose a variant',''))
+   for(const variant of reply.variants){
+    const options=variant.options.map(option=>option.value).join(' / ')
+    const label=[variant.title,options,variant.sku,variant.price,variant.id,variant.active?'':'Inactive'].filter(Boolean).join(' · ')
+    const option=new Option(label,variant.id)
+    option.disabled=!variant.active
+    choices.add(option)
+   }
+   choices.onchange=()=>{selected=choices.value}
+   button(results,'Save selected variant',async()=>{
+    if(!selected)throw Error('Choose an active Shopify variant first.')
+    await save({kind:'checkout',name:target.value,value:{id:selected}})
+   })
+   if(reply.next)button(results,'Next variants',()=>lookup(reply.next))
+  }
+  button(picker,'Search Shopify',()=>{searched=search.value.trim();return lookup()})
+  for(const item of checkoutMappings){
+   const card=node(panel,'div','')
+   card.className='version'
+   node(card,'b',item.label)
+   const variantId=input(card,'Shopify variant ID',checkoutVariantId(item.name,catalog.checkout))
+   variantId.inputMode='numeric'
+   variantId.maxLength=20
+   button(card,'Save checkout ID',()=>save({kind:'checkout',name:item.name,value:{id:variantId.value.trim()}}))
+   if(catalog.checkout?.some(entry=>entry.name===item.name)){
+    button(card,'Restore tested ID',()=>save({kind:'checkout',name:item.name,removeEntry:true}))
+   }
   }
   node(panel,'h2','Local variant mappings')
   node(panel,'p','Map the current build or edit saved variants. Availability is manual. No changes are sent to Shopify.')

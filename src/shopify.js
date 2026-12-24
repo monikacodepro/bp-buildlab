@@ -1,6 +1,6 @@
 import {estimate,fitProduct,inventory,usd} from './listings.js'
-import {mm,presets} from './model.js'
-import {vtsHardwareLines} from './vtsHardware.js'
+import {presets} from './model.js'
+import {vtsHardwareLines,vtsPerchIssue,vtsBarIssue} from './vtsHardware.js'
 import {lines} from './checks.js'
 // Only exact configuration mappings are eligible for a Shopify payload.
 export const variants={}
@@ -24,9 +24,10 @@ const vtsVariantIds={
  vts22:['42077926424691','42077932716147','42077926457459','42077932748915']
 }
 const latchOption={'30009S':0,'30009L':1,'30010CS':2,'30010S':2,'30010CL':3,'30010L':3}
-export function vtsVariantId(size,latch){
+export function vtsVariantId(size,latch,overrides){
  if(!Object.hasOwn(vtsVariantIds,size)||!Object.hasOwn(latchOption,latch))return null
- return vtsVariantIds[size][latchOption[latch]]
+ const option=latchOption[latch]
+ return checkoutVariantId(size+':'+option,overrides) 
 }
 const vtsAccessoryVariants={
  '3000WH9':'42231322476659',
@@ -35,18 +36,42 @@ const vtsAccessoryVariants={
  '3000VTSD':'42935883694195',
  '3000VTSSA':'42935775395955'
 }
+const packageSizes={vts:'3×3',vts23:'2×3',vts22:'2×2'}
+const packageHooks=['Front-hole · 28–30 mm','Front-hole · 50 mm','Hitch-pin · 28–30 mm','Hitch-pin · 50 mm']
+const accessoryNames={
+ '3000WH9':'9-inch weight horns',
+ '3000WH12':'12-inch weight horns',
+ '30007':'ISO Handles',
+ '3000VTSD':'Trolley Perch',
+ '3000VTSSA':'Shock Absorber'
+}
+export const checkoutMappings=[
+ ...Object.entries(vtsVariantIds).flatMap(([size,ids])=>ids.map((id,i)=>({
+  name:size+':'+i,label:packageSizes[size]+' pair · '+packageHooks[i],id
+ }))),
+ ...Object.entries(vtsAccessoryVariants).map(([sku,id])=>({
+  name:sku,label:accessoryNames[sku]+' · '+sku,id
+ }))
+]
+export function checkoutVariantId(name,overrides=[]){
+ const mapping=checkoutMappings.find(item=>item.name===name)
+ if(!mapping)return null
+ return overrides.find(item=>item.name===name)?.value.id??mapping.id
+}
 function vtsAccessoryIssue(build){
  if(build.picks?.[0]!=='vts')return ''
- const {perch,handles,horns,latch}=build.vtsHardware??{}
- if(perch&&![1,.625].some(size=>Math.abs(build.hole-mm(size))<.05))
-  return 'For the selected Trolley Perches, enter a 1 in or ⅝ in rack hole diameter in FitCheck.'
+ const {handles,horns,latch}=build.vtsHardware??{}
+ const barIssue=vtsBarIssue(build)
+ if(barIssue)return barIssue
+ const perchIssue=vtsPerchIssue(build)
+ if(perchIssue)return perchIssue
  if(handles&&(!horns||!latch||latch.endsWith('L')))
   return 'For ISO Handles, choose VTS weight horns and a 28–30 mm latch pair in Parts.'
  return ''
 }
-export function vtsPackageCartUrl(build,settings){
+export function vtsPackageCartUrl(build,settings,overrides){
  const size=build.picks?.[0]
- const id=vtsVariantId(size,build.vtsHardware?.latch)
+ const id=vtsVariantId(size,build.vtsHardware?.latch,overrides)
  if(!id||!Object.hasOwn(build.mounts,0))return null
  const listing=inventory(settings).find(item=>item.id===size)
  if(fitProduct(listing,build)||vtsAccessoryIssue(build))return null
@@ -54,18 +79,18 @@ export function vtsPackageCartUrl(build,settings){
  for(const part of vtsHardwareLines(build)){
   const sku=part.split(' · ').at(-1)
   if(!Object.hasOwn(vtsAccessoryVariants,sku))continue
-  const accessoryId=vtsAccessoryVariants[sku]
+  const accessoryId=checkoutVariantId(sku,overrides)
   quantities.set(accessoryId,(quantities.get(accessoryId)??0)+1)
  }
  const items=Array.from(quantities,([variant,quantity])=>variant+':'+quantity)
  return 'https://bulletprooffitnessequipment.com/cart/'+items.join(',')
 }
-export function updateVtsCheckout(build,settings){
+export function updateVtsCheckout(build,settings,overrides){
  const section=document.getElementById('vtsCheckout')
  const link=document.getElementById('vtsCheckoutLink')
  const status=document.getElementById('vtsCheckoutStatus')
  section.hidden=!['vts','vts22','vts23'].includes(build.picks?.[0])
- const url=vtsPackageCartUrl(build,settings)
+ const url=vtsPackageCartUrl(build,settings,overrides)
  link.hidden=!url
  if(url)link.href=url
  else link.removeAttribute('href')

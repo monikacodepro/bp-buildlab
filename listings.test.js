@@ -243,3 +243,46 @@ test('hitch-pin latch adds a separate unpriced requirement without adding a Shop
  assert.equal(lines(build).filter(pins).length,0)
  assert.equal(estimate(build).unpriced,1)
 })
+
+test('checkout uses saved package and accessory overrides without changing defaults',async()=>{
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',horns:'3000WH9'}
+ const overrides=[{name:'vts:0',value:{id:'1234'}},{name:'3000WH9',value:{id:'5678'}}]
+ assert.equal(vtsPackageCartUrl(build,[],overrides),'https://bulletprooffitnessequipment.com/cart/1234:1,5678:1')
+ assert.equal(vtsPackageCartUrl(build),'https://bulletprooffitnessequipment.com/cart/42077926293619:1,42231322476659:1')
+})
+
+test('FitCheck and checkout agree on the selected trolley perch hole sizes',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',perch:'3000VTSSA'}
+ assert.ok(vtsPackageCartUrl(build))
+ const custom={...build,name:'Custom rack',hole:mm(.75)}
+ assert.match(assess(custom,{},[]).join(' '),/Trolley Perches require/)
+ assert.equal(vtsPackageCartUrl(custom),null)
+ custom.hole=mm(.625)
+ assert.ok(vtsPackageCartUrl(custom))
+ delete custom.hole
+ assert.match(assess(custom,{},[]).join(' '),/Enter the rack hole diameter to check/)
+})
+
+test('a workbook-excluded specialty bar flags FitCheck and hides VTS checkout',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ build.vtsBar='Rogue MG4CN'
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/Rogue MG4CN is listed as incompatible/)
+ assert.equal(vtsPackageCartUrl(build),null)
+ delete build.vtsBar
+ assert.ok(vtsPackageCartUrl(build))
+})

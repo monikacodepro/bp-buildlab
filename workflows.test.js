@@ -68,6 +68,14 @@ test('reviewer catalog, guest presets, local cart mappings and screening thresho
  const value={gap:20,clearance:2}
  for(const token of ['',customer])assert.throws(()=>api(token,{action:'configure',kind:'rules',value}))
  assert.throws(()=>config('rules',{value:{gap:-1,clearance:1}}))
+ const checkout={kind:'checkout',name:'vts:0',value:{id:'123456'}}
+ for(const token of ['',customer])assert.throws(()=>api(token,{action:'configure',...checkout}))
+ assert.throws(()=>config('checkout',{name:'vts:0',value:{id:'invalid'}}))
+ assert.throws(()=>config('checkout',{name:'unknown',value:{id:'123456'}}))
+ config('checkout',checkout)
+ assert.deepEqual(api('',{action:'catalog'}).checkout,[{name:'vts:0',value:{id:'123456'}}])
+ config('checkout',{name:'vts:0',removeEntry:true})
+ assert.deepEqual(api('',{action:'catalog'}).checkout,[])
  config('rules',{value})
  config('presets',{name:'Local test',build})
  const name=products(build)[0].key
@@ -85,4 +93,29 @@ test('reviewer catalog, guest presets, local cart mappings and screening thresho
  assert.equal(removed.presets.length,0)
  assert.equal(products(build)[0].available,false)
  close()
+})
+
+test('Shopify picker reads a paged catalog without exposing credentials',async()=>{
+ const {findShopifyVariants}=await import('./shopify-catalog.js')
+ assert.deepEqual(await findShopifyVariants({},{}),{connected:false})
+ const env={BUILDLAB_SHOPIFY_SHOP:'test.myshopify.com',BUILDLAB_SHOPIFY_ADMIN_TOKEN:'fixture-only'}
+ const fake=async(url,req)=>{
+  assert.equal(url,'https://test.myshopify.com/admin/api/2026-10/graphql.json')
+  assert.equal(req.headers['X-Shopify-Access-Token'],'fixture-only')
+  assert.equal(req.redirect,'error')
+  assert.deepEqual(JSON.parse(req.body).variables,{query:'sku:30007',after:'cursor-1'})
+  return {ok:true,json:async()=>({data:{
+   shop:{primaryDomain:{host:'bulletprooffitnessequipment.com'}},
+   productVariants:{nodes:[{id:'gid://shopify/ProductVariant/41169896669299',sku:'30007',
+    price:'129.99',selectedOptions:[],product:{title:'ISO Handles',status:'ACTIVE'}}],
+    pageInfo:{hasNextPage:true,endCursor:'cursor-2'}}
+  }})}
+ }
+ const reply=await findShopifyVariants({query:'sku:30007',after:'cursor-1'},env,fake)
+ assert.equal(reply.variants[0].id,'41169896669299')
+ assert.equal(reply.next,'cursor-2')
+ assert.ok(!JSON.stringify(reply).includes('fixture-only'))
+ const store=service(':memory:')
+ try{assert.throws(()=>store.api('',{action:'shopifyVariants'}),/Access denied/)}
+ finally{store.close()}
 })

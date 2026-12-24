@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -398,6 +398,28 @@ function render(){
   const title=document.createElement('h3')
   title.textContent='Standard VTS hardware'
   hardware.append(title)
+  if(vtsPostSize(b)===3){
+   const label=document.createElement('label')
+   label.textContent='Specialty bar check'
+   const select=document.createElement('select')
+   select.add(new Option('No listed specialty bar selected',''))
+   for(const bar of excludedVtsBars)select.add(new Option(bar,bar))
+   select.value=b.vtsBar??''
+   select.onchange=()=>{
+    if(select.value)b.vtsBar=select.value
+    else delete b.vtsBar
+    render()
+   }
+   label.append(select)
+   hardware.append(label)
+   const barIssue=vtsBarIssue(b)
+   if(barIssue){
+    const warning=document.createElement('p')
+    warning.className='problem'
+    warning.textContent=barIssue
+    hardware.append(warning)
+   }
+  }
   for(const [group,options] of Object.entries(vtsHardware)){
    if(vtsPostSize(b)===2&&group!=='latch')continue
    const label=document.createElement('label')
@@ -431,7 +453,7 @@ function render(){
    hardware.append(perchNote)
   }
  }
- updateVtsCheckout(b,catalog.listings)
+ updateVtsCheckout(b,catalog.listings,catalog.checkout)
  productPanel(b,catalog.listings,(slot,id)=>{
   if(!(slot in m)){
    const target=mm(slot===0?44:24)

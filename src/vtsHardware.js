@@ -1,4 +1,6 @@
 // Compatibility matrix BP-VTS-002–004 and MNT-001, MNT-003–005.
+import {mm} from './model.js'
+
 export const vtsHardware={
  latch:{
   '30009S':'Front-hole latch hooks, 28–30 mm bar',
@@ -17,6 +19,13 @@ export const vtsHardware={
   '3000VTSD':'Trolley Perches',
   '3000VTSSA':'Trolley Perches with Shock Absorbers'
  }
+}
+// MNT-001 lists these exclusions for the standard 3×3 VTS on the PR-5000.
+export const excludedVtsBars=['Rogue MG4CN','Rogue CB4','Transformer Bar','Kabuki Kadillac',
+ 'EliteFTS Multi-Grip','REP SSB','Prime Super Squat']
+export function vtsBarIssue(build){
+ if(build.picks?.[0]!=='vts'||!excludedVtsBars.includes(build.vtsBar))return ''
+ return build.vtsBar+' is listed as incompatible with the standard VTS 3×3 pair in the workbook.'
 }
 export function vtsPostSize(build){
  return {vts:3,vts22:2,vts23:2}[build.picks?.[0]]
@@ -44,6 +53,13 @@ export function vtsHandlesNotice(build){
  return 'ISO Handles use a 28.5 mm shaft, one handle per standard VTS trolley. Motion clearance is unverified.'
 }
 
+export function vtsPerchIssue(build){
+ if(build.picks?.[0]!=='vts'||!build.vtsHardware?.perch)return ''
+ if(!build.hole)return 'Enter the rack hole diameter to check the selected Trolley Perches.'
+ if(![1,.625].some(size=>Math.abs(build.hole-mm(size))<.05))
+  return 'The selected Trolley Perches require 1 in or ⅝ in rack holes.'
+ return ''
+}
 export function vtsPerchNotice(build){
  if(build.picks?.[0]!=='vts'||!build.vtsHardware?.perch)return ''
  const absorber=build.vtsHardware.perch==='3000VTSSA'

@@ -1,6 +1,6 @@
 import {listings} from './src/listings.js'
 import {valid} from './src/validate.js'
-import {products} from './src/shopify.js'
+import {checkoutMappings,products} from './src/shopify.js'
 
 export function catalogStore(db){
  db.exec('CREATE TABLE IF NOT EXISTS catalog(kind TEXT, name TEXT, data TEXT, PRIMARY KEY(kind,name))')
@@ -8,7 +8,7 @@ export function catalogStore(db){
  const put=db.prepare('INSERT OR REPLACE INTO catalog VALUES(?,?,?)')
  const remove=db.prepare('DELETE FROM catalog WHERE kind=? AND name=?')
  function read(){
-  const result={listings:[],presets:[],variants:[],rules:{gap:0,clearance:0}}
+  const result={listings:[],presets:[],variants:[],checkout:[],rules:{gap:0,clearance:0}}
   for(const {kind,name,data} of all.all()){
    const value=JSON.parse(data)
    if(kind==='rules')result.rules=value
@@ -18,13 +18,17 @@ export function catalogStore(db){
  }
  function update({kind,name,value,build,removeEntry}){
   const requireValue=ok=>{if(!ok)throw Error('Invalid catalog settings')}
-  requireValue(['rules','presets','variants','listings'].includes(kind))
+  requireValue(['rules','presets','variants','listings','checkout'].includes(kind))
   if(removeEntry){
    requireValue(kind!=='rules'&&typeof name==='string')
    remove.run(kind,name)
    return read()
   }
-  if(kind==='listings'){
+  if(kind==='checkout'){
+   requireValue(checkoutMappings.some(item=>item.name===name)&&
+    typeof value?.id==='string'&&/^[1-9][0-9]{0,19}$/.test(value.id))
+   put.run(kind,name,JSON.stringify({id:value.id}))
+  }else if(kind==='listings'){
    requireValue(listings.some(p=>p.id===name)&&value&&typeof value.sku==='string'&&value.sku.length<=80&&Number.isSafeInteger(value.cents)&&value.cents>=0&&value.cents<=100000000&&typeof value.hidden==='boolean')
    put.run(kind,name,JSON.stringify({sku:value.sku.trim(),cents:value.cents,hidden:value.hidden}))
   }else if(kind==='rules'){

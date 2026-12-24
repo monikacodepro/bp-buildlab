@@ -48,7 +48,7 @@ function auth(){
  content.innerHTML=`<form class="sheet"><h2>Reviewer sign-in</h2><p>Use the first local BuildLab account. On a new installation, register it below.</p>
  <label>Username<input required autocomplete="username" name="user"></label>
  <label>Password<input type="password" required minlength="8" autocomplete="current-password" name="password"></label>
- <button class="primary" value="login">Sign in</button><button value="register">Register local account</button></form>`
+ <button class="primary" value="login">Sign in</button><button value="register">Register local account</button><p>Forgot the reviewer password? Run <b>Reset BuildLab Reviewer Password.cmd</b> from the local project folder.</p></form>`
  const form=content.querySelector('form')
  form.onsubmit=async e=>{
  e.preventDefault()

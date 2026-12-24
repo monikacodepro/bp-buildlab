@@ -37,7 +37,7 @@ export default {
  let raw=''
  req.setEncoding('utf8')
  for await(const chunk of req){raw+=chunk;if(raw.length>32000)throw Error('Too large')}
- const result=store.api(req.headers.authorization,JSON.parse(raw))
+ const result=await store.api(req.headers.authorization,JSON.parse(raw))
  if(Buffer.isBuffer(result)){
   res.setHeader('Content-Type','application/octet-stream')
   res.setHeader('X-Content-Type-Options','nosniff')

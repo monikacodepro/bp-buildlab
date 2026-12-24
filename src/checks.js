@@ -1,4 +1,4 @@
-import {vtsHardwareLines,vtsPostSize,vtsRequiredPins} from './vtsHardware.js'
+import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue} from './vtsHardware.js'
 import {fitProduct,listings} from './listings.js'
 import {mm,parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
@@ -35,7 +35,11 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
   if(latch?.endsWith('L'))issues.push('ISO Handles require a 28–30 mm VTS latch pair.')
   if(!b.vtsHardware.horns)missing.push('Select VTS weight horns to complete the ISO Handles plate-loading setup.')
  }
- if(!b.hole)missing.push('Enter the rack hole diameter.')
+ const barIssue=vtsBarIssue(b)
+ if(barIssue)issues.push(barIssue)
+ const perchIssue=vtsPerchIssue(b)
+ if(!b.hole)missing.push(perchIssue||'Enter the rack hole diameter.')
+ else if(perchIssue)issues.push(perchIssue)
  if(checkPin&&!b.pin&&(!onlyVts||latch))missing.push(latch?.startsWith('30010')?
   'Enter the measured diameter of the separate horizontal hitch pin.':'Enter the measured pin diameter.')
  if(frontHole&&b.hole&&![1,.75,.625].some(size=>Math.abs(b.hole-mm(size))<.05))
