@@ -77,6 +77,7 @@ test('attached VTS is checked again after its rack width changes',async()=>{
  const {assess}=await import('./src/checks.js')
  const build=defaults('REP PR-5000')
  build.mounts[0]=mm(40)
+ build.vtsFrontHole=true
  build.picks={0:'vts'}
  build.vtsHardware={latch:'30009S'}
 
@@ -97,6 +98,7 @@ test('FitCheck flags missing horns and a 50 mm latch for ISO Handles',async()=>{
  const {assess}=await import('./src/checks.js')
  const build=defaults('REP PR-5000')
  build.mounts[0]=mm(40)
+ build.vtsFrontHole=true
  build.picks={0:'vts'}
  build.vtsHardware={latch:'30009L',handles:'30007'}
  const result=assess(build,{},[])
@@ -112,6 +114,7 @@ test('loaded width is screened against the chosen VTS horn length',async()=>{
  const {assess}=await import('./src/checks.js')
  const build=defaults('REP PR-5000')
  build.mounts[0]=mm(40)
+ build.vtsFrontHole=true
  build.picks={0:'vts'}
  build.vtsHardware={latch:'30009S',horns:'3000WH9'}
  build.plate=mm(17)
@@ -138,6 +141,7 @@ test('published cable travel matches Rev C for each supported rack height',async
 test('VTS estimate includes the selected hook once and prices separate accessories',()=>{
  const build=defaults('REP PR-5000')
  build.mounts[0]=mm(40)
+ build.vtsFrontHole=true
  build.picks={0:'vts'}
  build.vtsHardware={latch:'30009S'}
  assert.equal(estimate(build).subtotalCents,89900)
@@ -156,6 +160,7 @@ test('Shopify link contains exactly one VTS pair package for each latch option',
  const {vtsPackageCartUrl}=await import('./src/shopify.js')
  const build=defaults('REP PR-5000')
  build.mounts[0]=mm(40)
+ build.vtsFrontHole=true
  build.picks={0:'vts'}
  assert.equal(vtsPackageCartUrl(build),null)
  const variants={
@@ -177,6 +182,7 @@ test('2×2 VTS is a separate planning option and 2×3 requires rectangular uprig
  const build=defaults('Custom rack')
  build.s=mm(2)
  build.mounts[0]=mm(40)
+ build.vtsFrontHole=true
  build.picks={0:'vts22'}
  build.vtsHardware={latch:'30010CS',perch:'3000VTSSA'}
  assert.ok(valid(build))
@@ -197,6 +203,7 @@ test('small VTS pairs keep each size-specific variant mapping',async()=>{
  const build=defaults('Custom rack')
  build.s=mm(2)
  build.mounts[0]=mm(40)
+ build.vtsFrontHole=true
  build.picks={0:'vts23'}
  build.vtsHardware={latch:'30009S'}
  assert.equal(vtsPackageCartUrl(build),null)
@@ -213,6 +220,7 @@ test('Shopify cart includes selected 3×3 accessories with package quantities',a
  const {vtsPackageCartUrl}=await import('./src/shopify.js')
  const build=defaults('REP PR-5000')
  build.mounts[0]=mm(40)
+ build.vtsFrontHole=true
  build.picks={0:'vts'}
  build.vtsHardware={latch:'30009S',horns:'3000WH9',handles:'30007',perch:'3000VTSSA'}
  const cart='https://bulletprooffitnessequipment.com/cart/'
@@ -232,6 +240,7 @@ test('hitch-pin latch adds a separate unpriced requirement without adding a Shop
  const {vtsPackageCartUrl}=await import('./src/shopify.js')
  const build=defaults('REP PR-5000')
  build.mounts[0]=mm(40)
+ build.vtsFrontHole=true
  build.picks={0:'vts'}
  build.vtsHardware={latch:'30010CS'}
  const pins=row=>row.name.startsWith('Rack-matched horizontal hitch pins')
@@ -248,6 +257,7 @@ test('checkout uses saved package and accessory overrides without changing defau
  const {vtsPackageCartUrl}=await import('./src/shopify.js')
  const build=defaults('REP PR-5000')
  build.mounts[0]=mm(40)
+ build.vtsFrontHole=true
  build.picks={0:'vts'}
  build.vtsHardware={latch:'30009S',horns:'3000WH9'}
  const overrides=[{name:'vts:0',value:{id:'1234'}},{name:'3000WH9',value:{id:'5678'}}]
@@ -260,6 +270,7 @@ test('FitCheck and checkout agree on the selected trolley perch hole sizes',asyn
  const {vtsPackageCartUrl}=await import('./src/shopify.js')
  const build=defaults('REP PR-5000')
  build.mounts[0]=mm(40)
+ build.vtsFrontHole=true
  build.picks={0:'vts'}
  build.vtsHardware={latch:'30009S',perch:'3000VTSSA'}
  assert.ok(vtsPackageCartUrl(build))
@@ -277,6 +288,7 @@ test('a workbook-excluded specialty bar flags FitCheck and hides VTS checkout',a
  const {vtsPackageCartUrl}=await import('./src/shopify.js')
  const build=defaults('REP PR-5000')
  build.mounts[0]=mm(40)
+ build.vtsFrontHole=true
  build.picks={0:'vts'}
  build.vtsHardware={latch:'30009S'}
  build.vtsBar='Rogue MG4CN'
@@ -293,6 +305,7 @@ test('standard VTS hitch-pin hooks distinguish unknown and absent lateral holes'
  const {vtsPackageCartUrl}=await import('./src/shopify.js')
  const build=defaults('REP PR-5000')
  build.mounts[0]=mm(40)
+ build.vtsFrontHole=true
  build.picks={0:'vts'}
  build.vtsHardware={latch:'30010L'}
  build.pin=mm(.98)
@@ -307,4 +320,21 @@ test('standard VTS hitch-pin hooks distinguish unknown and absent lateral holes'
  assert.equal(assess(build,{},[])[0],'Dimensional fit within modeled scope')
  build.vtsHardware.latch='30009S'
  assert.doesNotMatch(vtsHardwareNotice(build),/through-hole|mid-rep/)
+})
+
+test('front-hole latch distinguishes absent, present and unverified front-facing holes',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ assert.match(assess(build,{},[]).join(' '),/Confirm whether.*front-facing holes/)
+ build.vtsFrontHole=false
+ assert.ok(valid(build))
+ assert.equal(vtsPackageCartUrl(build),null)
+ assert.equal(assess(build,{},[])[0],'Interference')
+ build.vtsFrontHole=true
+ assert.ok(vtsPackageCartUrl(build))
+ assert.equal(assess(build,{},[])[0],'Dimensional fit within modeled scope')
 })

@@ -68,6 +68,14 @@ export function vtsPerchNotice(build){
   ' in. Requires 3×3 uprights. '+(absorber?'Spring compression under load is unverified.':'')
 }
 // MNT-005. The matrix identifies separate rack-matched pins, without a sellable SKU.
+// MNT-004 covers the standard front-hole latch on a 3×3 upright.
+export function needsVtsFrontHole(build){
+ return build.picks?.[0]==='vts'&&!!build.vtsHardware?.latch?.startsWith('30009')
+}
+export function vtsFrontHoleIssue(build){
+ return needsVtsFrontHole(build)&&build.vtsFrontHole===false?
+  'The selected VTS front-hole latch requires front-facing holes in the uprights.':''
+}
 export function needsVtsThroughHole(build){
  return build.picks?.[0]==='vts'&&!!build.vtsHardware?.latch?.startsWith('30010')
 }
@@ -92,7 +100,10 @@ export function vtsHardwareNotice(build){
   }
   return notes.join(' ')
  }
- return 'Front-hole hooks require front-facing holes and compatible hook tips.'
+ const note='Front-hole hooks require front-facing holes and compatible hook tips.'
+ if(!needsVtsFrontHole(build))return note
+ return note+' '+(vtsFrontHoleIssue(build)||(build.vtsFrontHole===true?
+  'Front-facing holes marked present.':'Front-facing holes unverified.'))
 }
 
 export function validVtsHardware(value){
