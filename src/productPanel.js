@@ -1,7 +1,7 @@
 import iso from './product-images/iso.jpg?inline'
 import vts from './product-images/vts.jpg?inline'
 import lite from './product-images/lite.jpg?inline'
-import {vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice} from './vtsHardware.js'
+import {vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,vtsHornLoadingNotice} from './vtsHardware.js'
 import {lines} from './checks.js'
 import {repReference} from './model.js'
 import {inventory,fitProduct,source,usd,estimate} from './listings.js'
@@ -23,6 +23,10 @@ export function productPanel(b,entries,choose){
   box.replaceChildren()
   const hasPrices=quote.rows.some(row=>row.cents!==null)
   node(box,'b',hasPrices?'Estimated attachments · '+usd(quote.subtotalCents):'No priced attachments in this build')
+  if(id==='reviewEstimate'&&b.vtsHornLoadBalanced===false){
+   const loadingNotice=vtsHornLoadingNotice(b)
+   if(loadingNotice)node(box,'p',loadingNotice,'problem')
+  }
   for(const row of quote.rows){
    const label=(row.mount?row.mount+' · ':'')+row.name
    const price=row.issue||(row.cents==null?'Unpriced':row.included?'Included in VTS package':usd(row.cents))

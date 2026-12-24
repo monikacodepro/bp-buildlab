@@ -111,6 +111,13 @@ export function vtsRequiredPins(build){
  return vtsPostSize(build)&&build.vtsHardware?.latch?.startsWith('30010')?
   'Rack-matched horizontal hitch pins (required separately)':''
 }
+// MNT-003 calls for even plate loading on the VTS weight horns.
+export function vtsHornLoadingNotice(build){
+ if(vtsPostSize(build)!==3||!build.vtsHardware?.horns||build.vtsHornLoadBalanced===true)return ''
+ return build.vtsHornLoadBalanced===false?
+  'Planned plate loading is uneven. The workbook calls for loading both VTS weight horns evenly.':
+  'Confirm that plate loading will be even on both VTS weight horns.'
+}
 export function vtsHardwareNotice(build){
  if(!vtsPostSize(build))return ''
  const latch=build.vtsHardware?.latch

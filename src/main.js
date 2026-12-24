@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -191,6 +191,8 @@ el('cart').onclick=()=>{
  const handlesNotice=vtsHandlesNotice(b)
  if(handlesNotice)csvRows.push(['VTS handles note: '+handlesNotice,'','','',''])
  if(perchNotice)csvRows.push(['VTS trolley support note: '+perchNotice,'','','',''])
+ const hornLoadingNotice=vtsHornLoadingNotice(b)
+ if(hornLoadingNotice)csvRows.push(['VTS weight horn note: '+hornLoadingNotice,'','','',''])
  if(hardwareNotice)csvRows.push(['VTS hardware note: '+hardwareNotice,'','','',''])
  const csv=csvRows.map(row=>row.map(quote).join(',')).join('\r\n')
  downloadBuildFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
@@ -455,6 +457,7 @@ function render(){
    label.append(tilt,' Planned use includes pronounced uneven bar tilt')
    hardware.append(label)
   }
+  if(vtsPostSize(b)===3&&b.vtsHardware?.horns)confirmations.push(['vtsHornLoadBalanced','Planned plate loading','Even','Uneven'])
   if(vtsPostSize(b)===3)confirmations.push(['vtsTopAccess','Top-of-upright access','Available','Blocked'])
   for(const [key,name,yes,no] of confirmations){
    const label=document.createElement('label')
@@ -471,6 +474,18 @@ function render(){
    }
    label.append(select)
    hardware.append(label)
+   if(key==='vtsHornLoadBalanced'){
+    const message=vtsHornLoadingNotice(b)
+    if(message){
+     const loadingNote=document.createElement('p')
+     loadingNote.id='hornLoadingNotice'
+     loadingNote.dataset.warning=String(b.vtsHornLoadBalanced===false)
+     loadingNote.setAttribute('role','status')
+     loadingNote.textContent=message
+     select.setAttribute('aria-describedby',loadingNote.id)
+     hardware.append(loadingNote)
+    }
+   }
   }
   const topAccessIssue=vtsTopAccessIssue(b)
   if(topAccessIssue){

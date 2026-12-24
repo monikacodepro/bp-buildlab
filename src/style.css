@@ -301,3 +301,5 @@ dialog{width:min(620px,95vw);border:none;border-radius:14px;padding:24px;color:#
 .productActions button{flex:1;background:#f2f9e5;border-color:#c6d7ab;padding:7px}
 .productActions button:disabled{background:var(--soft);border-color:var(--edge)}
 @media(max-width:690px){.searchRow input{font-size:16px}.productCard img{max-width:110px}}
+
+#hornLoadingNotice[data-warning="true"]{color:#8a2716;background:#fff1ed;border-left:3px solid #d03f27;border-radius:6px;padding:8px 10px;font-weight:650}

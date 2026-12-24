@@ -414,3 +414,21 @@ test('nominal hitch-pin size is checked independently of measured diameter',asyn
  build.vtsHardware.latch='30009S'
  assert.doesNotMatch(assess(build,{},[]).join(' '),/Nominal hitch-pin size/)
 })
+
+test('uneven loading is flagged only when standard VTS weight horns are selected',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsHornLoadingNotice}=await import('./src/vtsHardware.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',horns:'3000WH9'}
+ assert.match(vtsHornLoadingNotice(build),/Confirm that plate loading/)
+ build.vtsHornLoadBalanced=false
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/Planned plate loading is uneven/)
+ build.vtsHornLoadBalanced=true
+ assert.equal(vtsHornLoadingNotice(build),'')
+ build.vtsHornLoadBalanced=false
+ delete build.vtsHardware.horns
+ assert.equal(vtsHornLoadingNotice(build),'')
+})
