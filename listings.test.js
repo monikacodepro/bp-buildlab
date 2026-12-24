@@ -286,3 +286,25 @@ test('a workbook-excluded specialty bar flags FitCheck and hides VTS checkout',a
  delete build.vtsBar
  assert.ok(vtsPackageCartUrl(build))
 })
+
+test('standard VTS hitch-pin hooks distinguish unknown and absent lateral holes',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsHardwareNotice}=await import('./src/vtsHardware.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30010L'}
+ build.pin=mm(.98)
+ assert.match(vtsHardwareNotice(build),/mid-rep catching/)
+ assert.match(assess(build,{},[]).join(' '),/Confirm whether.*lateral through-holes/)
+ build.vtsThroughHole=false
+ assert.ok(valid(build))
+ assert.equal(vtsPackageCartUrl(build),null)
+ assert.equal(assess(build,{},[])[0],'Interference')
+ build.vtsThroughHole=true
+ assert.ok(vtsPackageCartUrl(build))
+ assert.equal(assess(build,{},[])[0],'Dimensional fit within modeled scope')
+ build.vtsHardware.latch='30009S'
+ assert.doesNotMatch(vtsHardwareNotice(build),/through-hole|mid-rep/)
+})

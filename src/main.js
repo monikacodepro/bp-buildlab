@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -438,6 +438,22 @@ function render(){
    hardware.append(label)
   }
   const note=document.createElement('p')
+  if(needsVtsThroughHole(b)){
+   const label=document.createElement('label')
+   label.textContent='Lateral through-holes'
+   const select=document.createElement('select')
+   select.add(new Option('Unverified',''))
+   select.add(new Option('Present','yes'))
+   select.add(new Option('Absent','no'))
+   select.value=b.vtsThroughHole==null?'':b.vtsThroughHole?'yes':'no'
+   select.onchange=()=>{
+    if(select.value)b.vtsThroughHole=select.value==='yes'
+    else delete b.vtsThroughHole
+    render()
+   }
+   label.append(select)
+   hardware.append(label)
+  }
   note.textContent=vtsHardwareNotice(b)
   hardware.append(note)
   const handlesNotice=vtsHandlesNotice(b)

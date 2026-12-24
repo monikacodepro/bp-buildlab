@@ -68,6 +68,13 @@ export function vtsPerchNotice(build){
   ' in. Requires 3×3 uprights. '+(absorber?'Spring compression under load is unverified.':'')
 }
 // MNT-005. The matrix identifies separate rack-matched pins, without a sellable SKU.
+export function needsVtsThroughHole(build){
+ return build.picks?.[0]==='vts'&&!!build.vtsHardware?.latch?.startsWith('30010')
+}
+export function vtsThroughHoleIssue(build){
+ return needsVtsThroughHole(build)&&build.vtsThroughHole===false?
+  'The selected VTS hitch-pin latch requires lateral through-holes in the uprights.':''
+}
 export function vtsRequiredPins(build){
  return vtsPostSize(build)&&build.vtsHardware?.latch?.startsWith('30010')?
   'Rack-matched horizontal hitch pins (required separately)':''
@@ -76,7 +83,15 @@ export function vtsHardwareNotice(build){
  if(!vtsPostSize(build))return ''
  const latch=build.vtsHardware?.latch
  if(!latch)return 'Required hardware missing. Choose a VTS latch pair in Parts.'
- if(latch.startsWith('30010'))return 'Required separately. Add horizontal hitch pins that match the rack hole size.'
+ if(latch.startsWith('30010')){
+  const notes=['Required separately. Add horizontal hitch pins that match the rack hole size.']
+  if(needsVtsThroughHole(build)){
+   notes.push(vtsThroughHoleIssue(build)||(build.vtsThroughHole===true?
+    'Lateral through-holes marked present.':'Lateral through-holes required. Presence unverified.'))
+   if(latch==='30010L')notes.push('The workbook flags the long straight hook for possible mid-rep catching near the upright.')
+  }
+  return notes.join(' ')
+ }
  return 'Front-hole hooks require front-facing holes and compatible hook tips.'
 }
 
