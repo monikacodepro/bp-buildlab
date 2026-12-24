@@ -432,3 +432,18 @@ test('uneven loading is flagged only when standard VTS weight horns are selected
  delete build.vtsHardware.horns
  assert.equal(vtsHornLoadingNotice(build),'')
 })
+
+test('switching to VTS Lite excludes standard horns and handles from the parts list and estimate',async()=>{
+ const {vtsLiteAccessoryNotice}=await import('./src/vtsHardware.js')
+ const {lines}=await import('./src/checks.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',horns:'3000WH9',handles:'30007'}
+ assert.ok(lines(build).some(row=>row.name.includes('3000WH9')))
+ assert.equal(vtsLiteAccessoryNotice(build),'')
+ build.picks[0]='lite'
+ assert.match(vtsLiteAccessoryNotice(build),/weight horns and ISO Handles are incompatible/)
+ assert.ok(lines(build).every(row=>!row.name.includes('3000WH9')&&!row.name.includes('30007')))
+ assert.equal(estimate(build).subtotalCents,59900)
+})

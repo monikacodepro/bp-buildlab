@@ -30,6 +30,11 @@ export function vtsBarIssue(build){
 export function vtsPostSize(build){
  return {vts:3,vts22:2,vts23:2}[build.picks?.[0]]
 }
+// MNT-003 and MNT-009 exclude standard VTS horns and ISO Handles from VTS Lite.
+export function vtsLiteAccessoryNotice(build){
+ if(build.picks?.[0]!=='lite')return ''
+ return 'The standard VTS screw-in weight horns and ISO Handles are incompatible with VTS Lite and are excluded from this build.'
+}
 export function vtsHardwareLines(build){
  if(!vtsPostSize(build))return []
  return Object.entries(vtsHardware).flatMap(([group,options])=>{
