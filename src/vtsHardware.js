@@ -176,6 +176,11 @@ export function vtsRequiredPins(build){
   'Rack-matched horizontal hitch pins (required separately)':''
 }
 // MNT-003 calls for even plate loading on the VTS weight horns.
+// CLR-003 flags wall and side-obstruction clearances for 12 in horns.
+export function vtsHornSideClearanceNotice(build){
+ if(vtsPostSize(build)!==3||build.vtsHardware?.horns!=='3000WH12')return ''
+ return 'Side clearance for the 12-inch VTS horns is unverified. Check both sides of the rack for walls or other obstructions during plate loading and throughout travel.'
+}
 export function vtsHornLoadingNotice(build){
  if(vtsPostSize(build)!==3||!build.vtsHardware?.horns||build.vtsHornLoadBalanced===true)return ''
  return build.vtsHornLoadBalanced===false?

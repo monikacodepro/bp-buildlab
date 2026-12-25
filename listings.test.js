@@ -572,3 +572,20 @@ test('ISO Handles placement checks one handle per trolley without changing cart 
  delete build.vtsHardware.handles
  assert.equal(vtsHandlesNotice(build),'')
 })
+
+test('12-inch VTS horns show unverified side clearance without changing checkout',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsHornSideClearanceNotice}=await import('./src/vtsHardware.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',horns:'3000WH12'}
+ assert.match(assess(build,{},[]).join(' '),/Side clearance for the 12-inch VTS horns is unverified/)
+ assert.match(vtsPackageCartUrl(build),/41440868925555:1$/)
+ build.vtsHardware.horns='3000WH9'
+ assert.equal(vtsHornSideClearanceNotice(build),'')
+ build.vtsHardware.horns='3000WH12'
+ build.picks[0]='lite'
+ assert.equal(vtsHornSideClearanceNotice(build),'')
+})

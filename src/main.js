@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -192,6 +192,8 @@ el('cart').onclick=()=>{
  if(handlesNotice)csvRows.push(['VTS handles note: '+handlesNotice,'','','',''])
  if(perchNotice)csvRows.push(['VTS trolley support note: '+perchNotice,'','','',''])
  const hornLoadingNotice=vtsHornLoadingNotice(b)
+ const hornSideNotice=vtsHornSideClearanceNotice(b)
+ if(hornSideNotice)csvRows.push(['VTS side clearance note: '+hornSideNotice,'','','',''])
  if(hornLoadingNotice)csvRows.push(['VTS weight horn note: '+hornLoadingNotice,'','','',''])
  const liteNotice=vtsLiteAccessoryNotice(b)
  if(liteNotice)csvRows.push(['VTS Lite compatibility note: '+liteNotice,'','','',''])
