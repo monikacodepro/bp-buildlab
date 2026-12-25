@@ -1,4 +1,4 @@
-import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue,vtsBarTiltNotice,vtsHitchPinSizeCheck,vtsHornLoadingNotice,vtsAresCheck,vtsPerchPlacementIssue} from './vtsHardware.js'
+import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue,vtsBarTiltNotice,vtsHitchPinSizeCheck,vtsHornLoadingNotice,vtsAresCheck,vtsPerchPlacementIssue,vtsPerchLockCheck} from './vtsHardware.js'
 import {fitProduct,listings} from './listings.js'
 import {mm,parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
@@ -63,6 +63,9 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
   missing.push('Confirm whether the uprights have lateral through-holes in Parts.')
  const barIssue=vtsBarIssue(b)
  if(barIssue)issues.push(barIssue)
+ const perchLock=vtsPerchLockCheck(b)
+ if(perchLock.issue)issues.push(perchLock.issue)
+ if(perchLock.note)scopeNotes.push(perchLock.note)
  const perchPlacementIssue=vtsPerchPlacementIssue(b)
  if(perchPlacementIssue)issues.push(perchPlacementIssue)
  const perchIssue=vtsPerchIssue(b)

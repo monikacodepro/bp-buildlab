@@ -485,7 +485,10 @@ function render(){
    hardware.append(label)
   }
   if(vtsPostSize(b)===3&&b.vtsHardware?.horns)confirmations.push(['vtsHornLoadBalanced','Planned plate loading','Even','Uneven'])
-  if(vtsPostSize(b)===3&&b.vtsHardware?.perch)confirmations.push(['vtsPerchBelow','Trolley Perch placement','Below trolleys','At or above trolleys'])
+  if(vtsPostSize(b)===3&&b.vtsHardware?.perch){
+   confirmations.push(['vtsPerchBelow','Trolley Perch placement','Below trolleys','At or above trolleys'])
+   confirmations.push(['vtsPerchLocked','Trolley Perch rear thumb nuts','Secured','Unsecured'])
+  }
   if(vtsPostSize(b)===3)confirmations.push(['vtsTopAccess','Top-of-upright access','Available','Blocked'])
   for(const [key,name,yes,no] of confirmations){
    const label=document.createElement('label')

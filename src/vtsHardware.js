@@ -90,14 +90,24 @@ export function vtsPerchExclusion(build){
  if(vtsPostSize(build)!==2)return ''
  return 'Trolley Perches and their optional Shock Absorbers require 3×3 uprights. They are excluded from this build.'
 }
+// MNT-007 specifies the rear thumb nut as the perch lock.
+export function vtsPerchLockCheck(build){
+ if(vtsPostSize(build)!==3||!build.vtsHardware?.perch)return {issue:'',note:''}
+ if(build.vtsPerchLocked===false)
+  return {issue:'The rear thumb nuts are not secured. The workbook requires each Trolley Perch to be locked in place.',note:''}
+ if(build.vtsPerchLocked!==true)return {issue:'',note:'Confirm the rear thumb nuts secure both Trolley Perches.'}
+ return {issue:'',note:''}
+}
 export function vtsPerchNotice(build){
  if(build.picks?.[0]!=='vts'||!build.vtsHardware?.perch)return ''
  const absorber=build.vtsHardware.perch==='3000VTSSA'
+ const lock=vtsPerchLockCheck(build)
+ const lockNote=lock.issue||lock.note
  return (absorber?'Two perches and two shock absorbers raise':'Two perches raise')+
   ' the lowest resting height by '+(absorber?'4¼':'2⅞')+
   ' in. Requires 3×3 uprights. '+(vtsPerchPlacementIssue(build)||
    (build.vtsPerchBelow===true?'Perches marked below the trolleys.':'Confirm the perches will sit below the VTS trolleys.'))+
-  (absorber?' Spring compression under load is unverified.':'')
+  (lockNote?' '+lockNote:'')+(absorber?' Spring compression under load is unverified.':'')
 }
 // MNT-005. The matrix identifies separate rack-matched pins, without a sellable SKU.
 // MNT-004 covers the standard front-hole latch on a 3×3 upright.

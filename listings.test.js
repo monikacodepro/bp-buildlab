@@ -507,3 +507,25 @@ test('perches placed at or above the trolleys are flagged even with compatible r
  delete build.vtsHardware.perch
  assert.ok(vtsPackageCartUrl(build))
 })
+
+test('perch thumb-nut status is checked only when perches are selected',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsPerchNotice}=await import('./src/vtsHardware.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsFrontHole=true
+ build.vtsHardware={latch:'30009S',perch:'3000VTSD'}
+ build.vtsPerchBelow=true
+ assert.match(vtsPerchNotice(build),/Confirm the rear thumb nuts/)
+ build.vtsPerchLocked=false
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/rear thumb nuts are not secured/)
+ assert.ok(vtsPackageCartUrl(build))
+ build.vtsPerchLocked=true
+ assert.doesNotMatch(assess(build,{},[]).join(' '),/rear thumb nuts/)
+ build.vtsPerchLocked=false
+ delete build.vtsHardware.perch
+ assert.doesNotMatch(assess(build,{},[]).join(' '),/rear thumb nuts/)
+})
