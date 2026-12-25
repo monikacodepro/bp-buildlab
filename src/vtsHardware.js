@@ -98,16 +98,27 @@ export function vtsPerchLockCheck(build){
  if(build.vtsPerchLocked!==true)return {issue:'',note:'Confirm the rear thumb nuts secure both Trolley Perches.'}
  return {issue:'',note:''}
 }
+// MNT-007 says the optional absorber nests on top of the perch.
+export function vtsShockAbsorberSeatCheck(build){
+ if(vtsPostSize(build)!==3||build.vtsHardware?.perch!=='3000VTSSA')return {issue:'',note:''}
+ if(build.vtsAbsorbersSeated===false)
+  return {issue:'The Shock Absorbers are not seated on top of the Trolley Perches.',note:''}
+ if(build.vtsAbsorbersSeated!==true)
+  return {issue:'',note:'Confirm that each Shock Absorber is seated on top of its Trolley Perch.'}
+ return {issue:'',note:''}
+}
 export function vtsPerchNotice(build){
  if(build.picks?.[0]!=='vts'||!build.vtsHardware?.perch)return ''
  const absorber=build.vtsHardware.perch==='3000VTSSA'
  const lock=vtsPerchLockCheck(build)
  const lockNote=lock.issue||lock.note
+ const seat=vtsShockAbsorberSeatCheck(build)
+ const seatNote=seat.issue||seat.note
  return (absorber?'Two perches and two shock absorbers raise':'Two perches raise')+
   ' the lowest resting height by '+(absorber?'4¼':'2⅞')+
   ' in. Requires 3×3 uprights. '+(vtsPerchPlacementIssue(build)||
    (build.vtsPerchBelow===true?'Perches marked below the trolleys.':'Confirm the perches will sit below the VTS trolleys.'))+
-  (lockNote?' '+lockNote:'')+(absorber?' Spring compression under load is unverified.':'')
+  (lockNote?' '+lockNote:'')+(seatNote?' '+seatNote:'')+(absorber?' Spring compression under load is unverified.':'')
 }
 // MNT-005. The matrix identifies separate rack-matched pins, without a sellable SKU.
 // MNT-004 covers the standard front-hole latch on a 3×3 upright.

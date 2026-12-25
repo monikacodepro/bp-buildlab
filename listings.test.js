@@ -529,3 +529,25 @@ test('perch thumb-nut status is checked only when perches are selected',async()=
  delete build.vtsHardware.perch
  assert.doesNotMatch(assess(build,{},[]).join(' '),/rear thumb nuts/)
 })
+
+test('Shock Absorber seating is checked only when absorbers are selected',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsPerchNotice}=await import('./src/vtsHardware.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsFrontHole=true
+ build.vtsHardware={latch:'30009S',perch:'3000VTSSA'}
+ assert.match(vtsPerchNotice(build),/Confirm that each Shock Absorber is seated/)
+ build.vtsAbsorbersSeated=false
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/Shock Absorbers are not seated/)
+ assert.match(vtsPerchNotice(build),/Shock Absorbers are not seated/)
+ assert.ok(vtsPackageCartUrl(build))
+ build.vtsAbsorbersSeated=true
+ assert.doesNotMatch(assess(build,{},[]).join(' '),/Shock Absorbers are not seated/)
+ build.vtsAbsorbersSeated=false
+ build.vtsHardware.perch='3000VTSD'
+ assert.doesNotMatch(vtsPerchNotice(build),/Shock Absorber/)
+})

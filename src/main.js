@@ -488,6 +488,7 @@ function render(){
   if(vtsPostSize(b)===3&&b.vtsHardware?.perch){
    confirmations.push(['vtsPerchBelow','Trolley Perch placement','Below trolleys','At or above trolleys'])
    confirmations.push(['vtsPerchLocked','Trolley Perch rear thumb nuts','Secured','Unsecured'])
+   if(b.vtsHardware.perch==='3000VTSSA')confirmations.push(['vtsAbsorbersSeated','Shock Absorber seating','Seated on perches','Not seated on perches'])
   }
   if(vtsPostSize(b)===3)confirmations.push(['vtsTopAccess','Top-of-upright access','Available','Blocked'])
   for(const [key,name,yes,no] of confirmations){
