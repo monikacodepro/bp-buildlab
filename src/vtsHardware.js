@@ -33,7 +33,12 @@ export function vtsAresCheck(build){
  const placement=build.picks?.[0]==='vts'&&build.name==='REP PR-5000'?build.vtsAresPlacement:undefined
  if(!placement)return {issue:'',note:''}
  const rule='The VTS must sit above the Ares trolley with the latch facing into the rack.'
- const clearance='Full travel and loaded-plate clearance are unverified.'
+ // CLR-001 calls out shallow four-post configurations with loaded horns.
+ const shallowFourPost=build.posts===4&&[mm(16),mm(24)].includes(build.front)
+ const hasHorns=['3000WH9','3000WH12'].includes(build.vtsHardware?.horns)
+ const clearance='Full travel and loaded-plate clearance are unverified.'+
+  (shallowFourPost&&hasHorns?
+   ' Workbook clearance advisory: on 16- or 24-inch four-post PR-5000 racks with Ares, loaded VTS horns may interfere with the Ares stack shrouds or rear uprights.':'')
  if(placement==='conflict')return {issue:rule,note:clearance}
  if(placement==='unverified')return {issue:'',note:'Ares placement unverified. '+rule+' '+clearance}
  return {issue:'',note:'Ares placement matches the workbook rule. '+clearance}

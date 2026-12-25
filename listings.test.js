@@ -589,3 +589,25 @@ test('12-inch VTS horns show unverified side clearance without changing checkout
  build.picks[0]='lite'
  assert.equal(vtsHornSideClearanceNotice(build),'')
 })
+
+test('Ares loaded-horn advisory applies to shallow four-post rack depths only',async()=>{
+ const {vtsAresCheck}=await import('./src/vtsHardware.js')
+ const {assess}=await import('./src/checks.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',horns:'3000WH12'}
+ build.vtsAresPlacement='correct'
+ for(const depth of [16,24]){
+  build.front=mm(depth)
+  assert.match(assess(build,{},[]).join(' '),/may interfere with the Ares stack shrouds/)
+ }
+ build.front=mm(30)
+ assert.doesNotMatch(vtsAresCheck(build).note,/may interfere/)
+ build.front=mm(16)
+ build.posts=6
+ assert.doesNotMatch(vtsAresCheck(build).note,/may interfere/)
+ build.posts=4
+ delete build.vtsHardware.horns
+ assert.doesNotMatch(vtsAresCheck(build).note,/may interfere/)
+})
