@@ -485,3 +485,25 @@ test('Ares placement checks the workbook rule without claiming clearance',async(
  build.vtsAresPlacement='unverified'
  assert.match(assess(build,{},[]).join(' '),/Ares placement unverified/)
 })
+
+test('perches placed at or above the trolleys are flagged even with compatible rack holes',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsPerchNotice}=await import('./src/vtsHardware.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsFrontHole=true
+ build.vtsHardware={latch:'30009S',perch:'3000VTSSA'}
+ assert.match(vtsPerchNotice(build),/Confirm the perches will sit below/)
+ build.vtsPerchBelow=false
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/Trolley Perches must sit below/)
+ assert.equal(vtsPackageCartUrl(build),null)
+ build.vtsPerchBelow=true
+ assert.ok(vtsPackageCartUrl(build))
+ assert.doesNotMatch(assess(build,{},[]).join(' '),/Trolley Perches must sit below/)
+ build.vtsPerchBelow=false
+ delete build.vtsHardware.perch
+ assert.ok(vtsPackageCartUrl(build))
+})

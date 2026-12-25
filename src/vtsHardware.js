@@ -73,6 +73,11 @@ export function vtsHandlesNotice(build){
  return 'ISO Handles use a 28.5 mm shaft, one handle per standard VTS trolley. Motion clearance is unverified.'
 }
 
+// MNT-007 specifies that the perch sits below the trolley.
+export function vtsPerchPlacementIssue(build){
+ return vtsPostSize(build)===3&&build.vtsHardware?.perch&&build.vtsPerchBelow===false?
+  'Trolley Perches must sit below the VTS trolleys.':''
+}
 export function vtsPerchIssue(build){
  if(build.picks?.[0]!=='vts'||!build.vtsHardware?.perch)return ''
  if(!build.hole)return 'Enter the rack hole diameter to check the selected Trolley Perches.'
@@ -90,7 +95,9 @@ export function vtsPerchNotice(build){
  const absorber=build.vtsHardware.perch==='3000VTSSA'
  return (absorber?'Two perches and two shock absorbers raise':'Two perches raise')+
   ' the lowest resting height by '+(absorber?'4¼':'2⅞')+
-  ' in. Requires 3×3 uprights. '+(absorber?'Spring compression under load is unverified.':'')
+  ' in. Requires 3×3 uprights. '+(vtsPerchPlacementIssue(build)||
+   (build.vtsPerchBelow===true?'Perches marked below the trolleys.':'Confirm the perches will sit below the VTS trolleys.'))+
+  (absorber?' Spring compression under load is unverified.':'')
 }
 // MNT-005. The matrix identifies separate rack-matched pins, without a sellable SKU.
 // MNT-004 covers the standard front-hole latch on a 3×3 upright.
