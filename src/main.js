@@ -484,6 +484,8 @@ function render(){
    label.append(tilt,' Planned use includes pronounced uneven bar tilt')
    hardware.append(label)
   }
+  if(vtsPostSize(b)===3&&b.vtsHardware?.handles==='30007')
+   confirmations.push(['vtsHandlesOnePerTrolley','ISO Handles placement','One per trolley','Other placement'])
   if(vtsPostSize(b)===3&&b.vtsHardware?.horns)confirmations.push(['vtsHornLoadBalanced','Planned plate loading','Even','Uneven'])
   if(vtsPostSize(b)===3&&b.vtsHardware?.perch){
    confirmations.push(['vtsPerchBelow','Trolley Perch placement','Below trolleys','At or above trolleys'])

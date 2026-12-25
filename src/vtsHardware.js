@@ -63,14 +63,25 @@ export function vtsHardwareLines(build){
   return Object.hasOwn(options,sku)?[options[sku]+' (pair) · '+sku]:[]
  })
 }
+// MNT-009 specifies one ISO Handle in each standard VTS trolley clamp.
+export function vtsHandlesPlacementCheck(build){
+ if(build.picks?.[0]!=='vts'||build.vtsHardware?.handles!=='30007')return {issue:'',note:''}
+ if(build.vtsHandlesOnePerTrolley===false)
+  return {issue:'ISO Handles require one handle in each VTS trolley clamp.',note:''}
+ if(build.vtsHandlesOnePerTrolley!==true)
+  return {issue:'',note:'Confirm one ISO Handle per VTS trolley clamp.'}
+ return {issue:'',note:''}
+}
 export function vtsHandlesNotice(build){
  if(build.picks?.[0]!=='vts'||build.vtsHardware?.handles!=='30007')return ''
  const {latch,horns}=build.vtsHardware
  const requirements=[]
  if(!latch||latch.endsWith('L'))requirements.push('choose a 28–30 mm latch pair')
  if(!horns)requirements.push('choose 9-inch or 12-inch VTS weight horns for plate loading')
- if(requirements.length)return 'ISO Handles: '+requirements.join(' and ')+'.'
- return 'ISO Handles use a 28.5 mm shaft, one handle per standard VTS trolley. Motion clearance is unverified.'
+ const compatibility=requirements.length?'ISO Handles: '+requirements.join(' and ')+'.':
+  'ISO Handles use a 28.5 mm shaft. Motion clearance is unverified.'
+ const placement=vtsHandlesPlacementCheck(build)
+ return [compatibility,placement.issue||placement.note].filter(Boolean).join(' ')
 }
 
 // MNT-007 specifies that the perch sits below the trolley.
