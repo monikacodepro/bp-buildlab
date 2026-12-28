@@ -655,3 +655,24 @@ test('both workbook absorber faces are recorded without changing estimates or ch
  build.vtsHardware.perch='3000VTSD'
  assert.doesNotMatch(vtsPerchNotice(build),/orientation/)
 })
+
+test('PR-5000 bottom obstructions block checkout for the perch and absorber setup only',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsPerchNotice}=await import('./src/vtsHardware.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',perch:'3000VTSSA'}
+ assert.match(vtsPerchNotice(build),/crossmember or gusset blocks the perch/)
+ build.vtsLowerAccess=false
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/crossmember or gusset blocks access/)
+ assert.equal(vtsPackageCartUrl(build),null)
+ build.vtsLowerAccess=true
+ assert.ok(vtsPackageCartUrl(build))
+ assert.match(vtsPerchNotice(build),/Spring compression under load is unverified/)
+ build.vtsLowerAccess=false
+ build.vtsHardware.perch='3000VTSD'
+ assert.ok(vtsPackageCartUrl(build))
+})

@@ -136,6 +136,18 @@ export function vtsShockAbsorberFaceNotice(build){
  if(build.vtsAbsorberSpringUp==null)return 'Shock Absorber orientation unverified. Choose firm side or four-spring side up.'
  return 'Shock Absorber orientation: '+(build.vtsAbsorberSpringUp?'four-spring':'firm')+' side up.'
 }
+// CLR-007 flags lower crossmembers and gussets for the PR-5000 perch and absorber setup.
+export function needsVtsLowerAccess(build){
+ return build.name==='REP PR-5000'&&vtsPostSize(build)===3&&build.vtsHardware?.perch==='3000VTSSA'
+}
+export function vtsLowerAccessCheck(build){
+ if(!needsVtsLowerAccess(build))return {issue:'',note:''}
+ if(build.vtsLowerAccess===false)return {
+  issue:'A lower crossmember or gusset blocks access for the Trolley Perch and Shock Absorber.',note:''
+ }
+ return {issue:'',note:build.vtsLowerAccess===true?'Lower upright access marked clear.':
+  'Check whether a lower crossmember or gusset blocks the perch, and confirm rear thumb-nut access.'}
+}
 export function vtsPerchNotice(build){
  if(build.picks?.[0]!=='vts'||!build.vtsHardware?.perch)return ''
  const absorber=build.vtsHardware.perch==='3000VTSSA'
@@ -143,11 +155,13 @@ export function vtsPerchNotice(build){
  const lockNote=lock.issue||lock.note
  const seat=vtsShockAbsorberSeatCheck(build)
  const seatNote=seat.issue||seat.note
+ const lowerAccess=vtsLowerAccessCheck(build)
+ const accessNote=lowerAccess.issue||lowerAccess.note
  return (absorber?'Two perches and two shock absorbers raise':'Two perches raise')+
   ' the lowest resting height by '+(absorber?'4¼':'2⅞')+
   ' in. Requires 3×3 uprights. '+(vtsPerchPlacementIssue(build)||
    (build.vtsPerchBelow===true?'Perches marked below the trolleys.':'Confirm the perches will sit below the VTS trolleys.'))+
-  (lockNote?' '+lockNote:'')+(seatNote?' '+seatNote:'')+(absorber?' '+vtsShockAbsorberFaceNotice(build)+' Spring compression under load is unverified.':'')
+  (lockNote?' '+lockNote:'')+(seatNote?' '+seatNote:'')+(accessNote?' '+accessNote:'')+(absorber?' '+vtsShockAbsorberFaceNotice(build)+' Spring compression under load is unverified.':'')
 }
 // MNT-005. The matrix identifies separate rack-matched pins, without a sellable SKU.
 // MNT-004 covers the standard front-hole latch on a 3×3 upright.

@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -497,6 +497,7 @@ function render(){
    if(b.vtsHardware.perch==='3000VTSSA'){
     confirmations.push(['vtsAbsorbersSeated','Shock Absorber seating','Seated on perches','Not seated on perches'])
     confirmations.push(['vtsAbsorberSpringUp','Shock Absorber orientation','Four-spring side up','Firm side up'])
+    if(needsVtsLowerAccess(b))confirmations.push(['vtsLowerAccess','Lower upright access for trolley supports','Clear','Blocked by crossmember or gusset'])
    }
   }
   if(vtsPostSize(b)===3)confirmations.push(['vtsTopAccess','Top-of-upright access','Available','Blocked'])
