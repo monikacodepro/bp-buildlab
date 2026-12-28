@@ -868,3 +868,23 @@ test('High/Low Pulley planning flags an occupied upright without adding a checko
  build.hole=mm(.625)
  assert.match(vtsHighLowCheck(build).issue,/requires nominal 1-inch holes/)
 })
+
+test('Lift Assist Direct Hang checks workbook configurations without modeling the travel loss',async()=>{
+ const {vtsLiftAssistCheck}=await import('./src/vtsHardware.js')
+ const {lines,assess}=await import('./src/checks.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ build.vtsLiftAssist='30101'
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/30100.*bare VTS/)
+ build.vtsLiftAssist='30100'
+ assert.equal(vtsLiftAssistCheck(build).issue,'')
+ build.vtsHardware.horns='3000WH9'
+ assert.match(vtsLiftAssistCheck(build).issue,/30101.*horns or handles/)
+ build.vtsLiftAssist='30101'
+ assert.equal(vtsLiftAssistCheck(build).issue,'')
+ assert.match(vtsLiftAssistCheck(build).note,/Exact travel loss is unverified/)
+ assert.ok(!lines(build).some(row=>row.name.includes('30101')))
+})

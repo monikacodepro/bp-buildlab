@@ -62,6 +62,20 @@ export function vtsPostSize(build){
 // MNT-014. This rule is for a planning reference while launch scope is pending.
 // MNT-016 and BP-VTS-022 cover the standard 3×3 setup. Launch scope is pending.
 // MNT-017 and CLR-008 cover the PR-5000 with standard 3×3 VTS.
+// MNT-008 and CLR-006 document two Direct Hang configurations for the PR-5000.
+export const liftAssistOptions={'30100':'9–15 kg','30101':'15–22 kg'}
+export function vtsLiftAssistCheck(build){
+ const sku=build.vtsLiftAssist
+ if(build.name!=='REP PR-5000'||build.picks?.[0]!=='vts'||build.mounts?.[0]==null||!Object.hasOwn(liftAssistOptions,sku))
+  return {issue:'',note:''}
+ const hardware=build.vtsHardware??{}
+ const hasHornsOrHandles=!!(hardware.horns||hardware.handles)
+ const recommended=hasHornsOrHandles?'30101':'30100'
+ const issue=sku===recommended?'':'The workbook lists '+liftAssistOptions[recommended]+' ('+recommended+
+  ') for '+(hasHornsOrHandles?'VTS with horns or handles.':'bare VTS.')
+ const note='Lift Assist Direct Hang ('+sku+') is a planning reference. Confirm top crossmember pin fit. Direct Hang prevents the trolley from reaching the top of the upright. Exact travel loss is unverified.'
+ return {issue,note}
+}
 export const highLowUprightOptions={
  unverified:'Ares column on selected upright unverified',
  clear:'No Ares column on selected upright',
