@@ -781,3 +781,22 @@ test('Universal Ladder Hook is a reference for selected standard 3×3 and Lite p
  build.picks[0]='vts'
  assert.equal(universalLadderHookReference(build),'')
 })
+
+test('Feather Barbell planning checks the 3×3 latch, horns, and rack width',async()=>{
+ const {vtsFeatherBarCheck}=await import('./src/vtsHardware.js')
+ const {lines}=await import('./src/checks.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsFeatherBarPlanned=true
+ build.vtsHardware={latch:'30009L'}
+ assert.ok(valid(build))
+ assert.match(vtsFeatherBarCheck(build).issue,/28–30 mm.*weight horns/)
+ build.vtsHardware={latch:'30009S',horns:'3000WH9'}
+ assert.equal(vtsFeatherBarCheck(build).issue,'')
+ assert.ok(!lines(build).some(row=>row.name.includes('3000FB')))
+ build.width=mm(44)
+ assert.match(vtsFeatherBarCheck(build).issue,/43 in or less/)
+ build.picks[0]='lite'
+ assert.match(vtsFeatherBarCheck(build).issue,/excludes.*VTS Lite/)
+})

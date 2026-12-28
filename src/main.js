@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess,vtsFeatherBarCheck} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -202,6 +202,8 @@ el('cart').onclick=()=>{
  const aresCheck=vtsAresCheck(b)
  const aresNote=[aresCheck.issue,aresCheck.note].filter(Boolean).join(' ')
  if(aresNote)csvRows.push(['Ares placement note: '+aresNote,'','','',''])
+ const featherBar=vtsFeatherBarCheck(b)
+ if(featherBar.note)csvRows.push(['Feather Barbell planning note: '+[featherBar.issue,featherBar.note].filter(Boolean).join(' '),'','','',''])
  if(hardwareNotice)csvRows.push(['VTS hardware note: '+hardwareNotice,'','','',''])
  const csv=csvRows.map(row=>row.map(quote).join(',')).join('\r\n')
  downloadBuildFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
@@ -405,6 +407,25 @@ function render(){
  }
  const hardware=el('vtsHardware')
  hardware.replaceChildren()
+ if(['vts','lite'].includes(b.picks?.[0])){
+  const label=document.createElement('label')
+  const planned=document.createElement('input')
+  planned.type='checkbox'
+  planned.checked=b.vtsFeatherBarPlanned===true
+  planned.onchange=()=>{
+   if(planned.checked)b.vtsFeatherBarPlanned=true
+   else delete b.vtsFeatherBarPlanned
+   render()
+  }
+  label.append(planned,' Plan to use a Feather Barbell')
+  hardware.append(label)
+  const featherBar=vtsFeatherBarCheck(b)
+  if(featherBar.note){
+   const message=document.createElement('p')
+   message.textContent=[featherBar.issue,featherBar.note].filter(Boolean).join(' ')
+   hardware.append(message)
+  }
+ }
  if(vtsPostSize(b)){
   const title=document.createElement('h3')
   title.textContent='Standard VTS hardware'

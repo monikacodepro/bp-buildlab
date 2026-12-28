@@ -59,6 +59,20 @@ export function vtsPostSize(build){
 }
 // MNT-003 and MNT-009 exclude standard VTS horns and ISO Handles from VTS Lite.
 // MNT-006 and BP-VTS-005. Launch scope and operating clearance remain open.
+// MNT-014. This rule is for a planning reference while launch scope is pending.
+export function vtsFeatherBarCheck(build){
+ const product=build.picks?.[0]
+ if(build.vtsFeatherBarPlanned!==true||!['vts','lite'].includes(product)||build.mounts?.[0]==null)
+  return {issue:'',note:''}
+ const note='Feather Barbell (3000FB) is a planning reference. Plates load onto the separately selected VTS horns.'
+ if(product==='lite')return {issue:'The workbook excludes the VTS Feather Barbell from VTS Lite.',note}
+ const {horns,latch}=build.vtsHardware??{}
+ const requirements=[]
+ if(build.width>mm(43)+.05)requirements.push('an inside rack width of 43 in or less')
+ if(!latch||latch.endsWith('L'))requirements.push('a 28–30 mm VTS latch pair')
+ if(!horns)requirements.push('9-inch or 12-inch VTS weight horns')
+ return {issue:requirements.length?'Feather Barbell requires '+requirements.join(', ')+'.':'',note}
+}
 export function universalLadderHookReference(build){
  if(!['vts','lite'].includes(build.picks?.[0])||build.mounts?.[0]==null)return ''
  return 'Universal Ladder Hook (SKU 30011U) is a reference option for standard VTS 3×3 and VTS Lite latch systems. It adjusts for 28–50 mm bars and uses pre-installed hook tips without a separate horizontal hitch pin. Operating clearance and launch availability are unverified. This reference does not change the selected latch or checkout.'
