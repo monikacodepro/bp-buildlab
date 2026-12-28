@@ -60,6 +60,26 @@ export function vtsPostSize(build){
 // MNT-003 and MNT-009 exclude standard VTS horns and ISO Handles from VTS Lite.
 // MNT-006 and BP-VTS-005. Launch scope and operating clearance remain open.
 // MNT-014. This rule is for a planning reference while launch scope is pending.
+export const vtsAllBarOptions={
+ BPAB35:{label:'35-inch ALL BAR',width:[39,40]},
+ BPAB36:{label:'36-inch ALL BAR',width:[41,43]},
+ BPAB40:{label:'40-inch ALL BAR',width:null}
+}
+// MNT-015 and CLR-005. The workbook gives fit bands, with travel clearance unverified.
+export function vtsAllBarCheck(build){
+ const sku=build.vtsAllBar
+ if(build.picks?.[0]!=='vts'||build.mounts?.[0]==null||!Object.hasOwn(vtsAllBarOptions,sku))return {issue:'',note:''}
+ const {label,width}=vtsAllBarOptions[sku]
+ const note=label+' ('+sku+') is a planning reference. Operating clearance remains unverified.'
+ if(!width)return {issue:'The 40-inch ALL BAR is for J-hooks only and is incompatible with VTS.',note}
+ const [min,max]=width
+ const issues=[]
+ if(build.width<mm(min)-.05||build.width>mm(max)+.05)
+  issues.push(label+' requires '+min+'–'+max+' in of inside rack width.')
+ const latch=build.vtsHardware?.latch
+ if(!latch||latch.endsWith('L'))issues.push(label+' requires a 28–30 mm VTS latch pair.')
+ return {issue:issues.join(' '),note}
+}
 export function vtsFeatherBarCheck(build){
  const product=build.picks?.[0]
  if(build.vtsFeatherBarPlanned!==true||!['vts','lite'].includes(product)||build.mounts?.[0]==null)

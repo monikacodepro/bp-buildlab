@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess,vtsFeatherBarCheck} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess,vtsFeatherBarCheck,vtsAllBarOptions,vtsAllBarCheck} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -204,6 +204,8 @@ el('cart').onclick=()=>{
  if(aresNote)csvRows.push(['Ares placement note: '+aresNote,'','','',''])
  const featherBar=vtsFeatherBarCheck(b)
  if(featherBar.note)csvRows.push(['Feather Barbell planning note: '+[featherBar.issue,featherBar.note].filter(Boolean).join(' '),'','','',''])
+ const allBar=vtsAllBarCheck(b)
+ if(allBar.note)csvRows.push(['ALL BAR planning note: '+[allBar.issue,allBar.note].filter(Boolean).join(' '),'','','',''])
  if(hardwareNotice)csvRows.push(['VTS hardware note: '+hardwareNotice,'','','',''])
  const csv=csvRows.map(row=>row.map(quote).join(',')).join('\r\n')
  downloadBuildFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
@@ -407,6 +409,27 @@ function render(){
  }
  const hardware=el('vtsHardware')
  hardware.replaceChildren()
+ if(b.picks?.[0]==='vts'){
+  const label=document.createElement('label')
+  label.textContent='ALL BAR planning'
+  const select=document.createElement('select')
+  select.add(new Option('None',''))
+  for(const [sku,bar] of Object.entries(vtsAllBarOptions))select.add(new Option(bar.label,sku))
+  select.value=b.vtsAllBar??''
+  select.onchange=()=>{
+   if(select.value)b.vtsAllBar=select.value
+   else delete b.vtsAllBar
+   render()
+  }
+  label.append(select)
+  hardware.append(label)
+  const allBar=vtsAllBarCheck(b)
+  if(allBar.note){
+   const message=document.createElement('p')
+   message.textContent=[allBar.issue,allBar.note].filter(Boolean).join(' ')
+   hardware.append(message)
+  }
+ }
  if(['vts','lite'].includes(b.picks?.[0])){
   const label=document.createElement('label')
   const planned=document.createElement('input')

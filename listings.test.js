@@ -800,3 +800,26 @@ test('Feather Barbell planning checks the 3×3 latch, horns, and rack width',asy
  build.picks[0]='lite'
  assert.match(vtsFeatherBarCheck(build).issue,/excludes.*VTS Lite/)
 })
+
+test('ALL BAR planning applies the workbook width bands and latch requirement',async()=>{
+ const {vtsAllBarCheck}=await import('./src/vtsHardware.js')
+ const {lines,assess}=await import('./src/checks.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ build.vtsAllBar='BPAB35'
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/39–40 in of inside rack width/)
+ build.width=mm(40)
+ assert.equal(vtsAllBarCheck(build).issue,'')
+ build.width=mm(41)
+ build.vtsAllBar='BPAB36'
+ assert.equal(vtsAllBarCheck(build).issue,'')
+ assert.match(vtsAllBarCheck(build).note,/Operating clearance remains unverified/)
+ assert.ok(!lines(build).some(row=>row.name.includes('BPAB36')))
+ build.vtsHardware.latch='30009L'
+ assert.match(vtsAllBarCheck(build).issue,/28–30 mm VTS latch/)
+ build.vtsAllBar='BPAB40'
+ assert.match(vtsAllBarCheck(build).issue,/J-hooks only/)
+})
