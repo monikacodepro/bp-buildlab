@@ -142,11 +142,15 @@ export function needsVtsLowerAccess(build){
 }
 export function vtsLowerAccessCheck(build){
  if(!needsVtsLowerAccess(build))return {issue:'',note:''}
- if(build.vtsLowerAccess===false)return {
-  issue:'A lower crossmember or gusset blocks access for the Trolley Perch and Shock Absorber.',note:''
- }
- return {issue:'',note:build.vtsLowerAccess===true?'Lower upright access marked clear.':
-  'Check whether a lower crossmember or gusset blocks the perch, and confirm rear thumb-nut access.'}
+ const issues=[],notes=[]
+ if(build.vtsLowerAccess===false)
+  issues.push('A lower crossmember or gusset blocks access for the Trolley Perch and Shock Absorber.')
+ else notes.push(build.vtsLowerAccess===true?'Lower upright access marked clear.':
+  'Check whether a lower crossmember or gusset blocks the perch.')
+ if(build.vtsPerchRearAccess===false)
+  issues.push('Rear thumb-nut access is blocked. The Trolley Perches require clearance behind the uprights.')
+ else if(build.vtsPerchRearAccess!==true)notes.push('Confirm rear thumb-nut access behind both uprights.')
+ return {issue:issues.join(' '),note:notes.join(' ')}
 }
 export function vtsPerchNotice(build){
  if(build.picks?.[0]!=='vts'||!build.vtsHardware?.perch)return ''

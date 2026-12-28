@@ -497,7 +497,10 @@ function render(){
    if(b.vtsHardware.perch==='3000VTSSA'){
     confirmations.push(['vtsAbsorbersSeated','Shock Absorber seating','Seated on perches','Not seated on perches'])
     confirmations.push(['vtsAbsorberSpringUp','Shock Absorber orientation','Four-spring side up','Firm side up'])
-    if(needsVtsLowerAccess(b))confirmations.push(['vtsLowerAccess','Lower upright access for trolley supports','Clear','Blocked by crossmember or gusset'])
+    if(needsVtsLowerAccess(b)){
+     confirmations.push(['vtsLowerAccess','Lower upright access for trolley supports','Clear','Blocked by crossmember or gusset'])
+     confirmations.push(['vtsPerchRearAccess','Rear thumb-nut access','Accessible','Blocked'])
+    }
    }
   }
   if(vtsPostSize(b)===3)confirmations.push(['vtsTopAccess','Top-of-upright access','Available','Blocked'])

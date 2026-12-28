@@ -676,3 +676,23 @@ test('PR-5000 bottom obstructions block checkout for the perch and absorber setu
  build.vtsHardware.perch='3000VTSD'
  assert.ok(vtsPackageCartUrl(build))
 })
+
+test('blocked rear thumb-nut access is flagged even when lower access is clear',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsPerchNotice}=await import('./src/vtsHardware.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',perch:'3000VTSSA'}
+ build.vtsLowerAccess=true
+ build.vtsPerchLocked=true
+ assert.match(vtsPerchNotice(build),/Confirm rear thumb-nut access/)
+ build.vtsPerchRearAccess=false
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/Rear thumb-nut access is blocked/)
+ assert.equal(vtsPackageCartUrl(build),null)
+ build.vtsPerchRearAccess=true
+ assert.ok(vtsPackageCartUrl(build))
+ assert.doesNotMatch(vtsPerchNotice(build),/access is blocked/)
+})
