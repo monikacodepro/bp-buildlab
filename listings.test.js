@@ -847,3 +847,24 @@ test('Launch Pad reference checks rack width and dedicated hardware without chan
  build.vtsLaunchPadPlanned=false
  assert.equal(vtsLaunchPadCheck(build).issue,'')
 })
+
+test('High/Low Pulley planning flags an occupied upright without adding a checkout item',async()=>{
+ const {vtsHighLowCheck}=await import('./src/vtsHardware.js')
+ const {assess,lines}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ const cart=vtsPackageCartUrl(build)
+ build.vtsHighLowUpright='occupied'
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/cannot share an upright occupied by an Ares/)
+ assert.equal(vtsPackageCartUrl(build),cart)
+ assert.ok(!lines(build).some(row=>row.name.includes('30008')))
+ build.vtsHighLowUpright='clear'
+ assert.equal(vtsHighLowCheck(build).issue,'')
+ assert.match(vtsHighLowCheck(build).note,/cable clearance remain unverified/)
+ build.hole=mm(.625)
+ assert.match(vtsHighLowCheck(build).issue,/requires nominal 1-inch holes/)
+})

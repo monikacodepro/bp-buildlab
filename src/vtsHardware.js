@@ -61,6 +61,23 @@ export function vtsPostSize(build){
 // MNT-006 and BP-VTS-005. Launch scope and operating clearance remain open.
 // MNT-014. This rule is for a planning reference while launch scope is pending.
 // MNT-016 and BP-VTS-022 cover the standard 3×3 setup. Launch scope is pending.
+// MNT-017 and CLR-008 cover the PR-5000 with standard 3×3 VTS.
+export const highLowUprightOptions={
+ unverified:'Ares column on selected upright unverified',
+ clear:'No Ares column on selected upright',
+ occupied:'Ares column occupies selected upright'
+}
+export function vtsHighLowCheck(build){
+ if(build.name!=='REP PR-5000'||build.picks?.[0]!=='vts'||build.mounts?.[0]==null||!build.vtsHighLowUpright)
+  return {issue:'',note:''}
+ const issues=[],notes=[]
+ if(build.vtsHighLowUpright==='occupied')issues.push('The High/Low Pulley cannot share an upright occupied by an Ares weight stack or functional trainer column.')
+ else if(build.vtsHighLowUpright==='unverified')notes.push('Confirm that the selected upright is free of an Ares weight stack or functional trainer column.')
+ if(!build.hole)notes.push('Confirm the rack has nominal 1-inch holes.')
+ else if(Math.abs(build.hole-mm(1))>=.05)issues.push('The High/Low Pulley requires nominal 1-inch holes on the PR-5000.')
+ notes.push('High/Low Pulley (30008R or 30008L) is a planning reference. It links to VTS through the Middle Pulley Hex Adapter. Pulley swivel and cable clearance remain unverified.')
+ return {issue:issues.join(' '),note:notes.join(' ')}
+}
 export const launchPadHooks={'30010LPS':'Short Launch Pad hooks','30010LPL':'Long Launch Pad hooks'}
 export function vtsLaunchPadCheck(build){
  if(build.picks?.[0]!=='vts'||build.mounts?.[0]==null||build.vtsLaunchPadPlanned!==true)return {issue:'',note:''}

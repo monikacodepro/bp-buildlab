@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess,vtsFeatherBarCheck,vtsAllBarOptions,vtsAllBarCheck,launchPadHooks,vtsLaunchPadCheck} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess,vtsFeatherBarCheck,vtsAllBarOptions,vtsAllBarCheck,launchPadHooks,vtsLaunchPadCheck,highLowUprightOptions,vtsHighLowCheck} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -208,6 +208,8 @@ el('cart').onclick=()=>{
  if(allBar.note)csvRows.push(['ALL BAR planning note: '+[allBar.issue,allBar.note].filter(Boolean).join(' '),'','','',''])
  const launchPad=vtsLaunchPadCheck(b)
  if(launchPad.note)csvRows.push(['Launch Pad planning note: '+[launchPad.issue,launchPad.note].filter(Boolean).join(' '),'','','',''])
+ const highLow=vtsHighLowCheck(b)
+ if(highLow.note)csvRows.push(['High/Low Pulley planning note: '+[highLow.issue,highLow.note].filter(Boolean).join(' '),'','','',''])
  if(hardwareNotice)csvRows.push(['VTS hardware note: '+hardwareNotice,'','','',''])
  const csv=csvRows.map(row=>row.map(quote).join(',')).join('\r\n')
  downloadBuildFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
@@ -411,6 +413,27 @@ function render(){
  }
  const hardware=el('vtsHardware')
  hardware.replaceChildren()
+ if(b.name==='REP PR-5000'&&b.picks?.[0]==='vts'){
+  const label=document.createElement('label')
+  label.textContent='High/Low Pulley upright planning'
+  const select=document.createElement('select')
+  select.add(new Option('None',''))
+  for(const [value,name] of Object.entries(highLowUprightOptions))select.add(new Option(name,value))
+  select.value=b.vtsHighLowUpright??''
+  select.onchange=()=>{
+   if(select.value)b.vtsHighLowUpright=select.value
+   else delete b.vtsHighLowUpright
+   render()
+  }
+  label.append(select)
+  hardware.append(label)
+  const check=vtsHighLowCheck(b)
+  if(check.note){
+   const message=document.createElement('p')
+   message.textContent=[check.issue,check.note].filter(Boolean).join(' ')
+   hardware.append(message)
+  }
+ }
  if(b.picks?.[0]==='vts'){
   const label=document.createElement('label')
   label.textContent='ALL BAR planning'
