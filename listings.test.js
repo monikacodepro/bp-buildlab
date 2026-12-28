@@ -633,3 +633,25 @@ test('planned VTS travel cannot cross the parked Ares trolley on a shared uprigh
  build.vtsAresTravelCrosses=true
  assert.equal(vtsAresCheck(build).issue,'')
 })
+
+test('both workbook absorber faces are recorded without changing estimates or checkout',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsPerchNotice}=await import('./src/vtsHardware.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',perch:'3000VTSSA'}
+ const cart=vtsPackageCartUrl(build), subtotal=estimate(build).subtotalCents
+ assert.match(vtsPerchNotice(build),/orientation unverified/)
+ for(const [springUp,face] of [[true,'four-spring'],[false,'firm']]){
+  build.vtsAbsorberSpringUp=springUp
+  assert.ok(valid(build))
+  assert.ok(assess(build,{},[]).join(' ').includes(face+' side up'))
+  assert.ok(vtsPerchNotice(build).includes(face+' side up'))
+  assert.equal(vtsPackageCartUrl(build),cart)
+  assert.equal(estimate(build).subtotalCents,subtotal)
+ }
+ build.vtsHardware.perch='3000VTSD'
+ assert.doesNotMatch(vtsPerchNotice(build),/orientation/)
+})

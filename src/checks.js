@@ -1,4 +1,4 @@
-import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue,vtsBarTiltNotice,vtsHitchPinSizeCheck,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsAresCheck,vtsPerchPlacementIssue,vtsPerchLockCheck,vtsShockAbsorberSeatCheck,vtsHandlesPlacementCheck} from './vtsHardware.js'
+import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue,vtsBarTiltNotice,vtsHitchPinSizeCheck,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsAresCheck,vtsPerchPlacementIssue,vtsPerchLockCheck,vtsShockAbsorberSeatCheck,vtsHandlesPlacementCheck,vtsShockAbsorberFaceNotice} from './vtsHardware.js'
 import {fitProduct,listings} from './listings.js'
 import {mm,parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
@@ -68,6 +68,8 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
  const handlesPlacement=vtsHandlesPlacementCheck(b)
  if(handlesPlacement.issue)issues.push(handlesPlacement.issue)
  if(handlesPlacement.note)scopeNotes.push(handlesPlacement.note)
+ const absorberFace=vtsShockAbsorberFaceNotice(b)
+ if(absorberFace)scopeNotes.push(absorberFace)
  const absorberSeat=vtsShockAbsorberSeatCheck(b)
  if(absorberSeat.issue)issues.push(absorberSeat.issue)
  if(absorberSeat.note)scopeNotes.push(absorberSeat.note)
