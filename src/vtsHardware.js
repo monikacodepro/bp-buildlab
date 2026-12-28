@@ -60,6 +60,23 @@ export function vtsPostSize(build){
 // MNT-003 and MNT-009 exclude standard VTS horns and ISO Handles from VTS Lite.
 // MNT-006 and BP-VTS-005. Launch scope and operating clearance remain open.
 // MNT-014. This rule is for a planning reference while launch scope is pending.
+// MNT-016 and BP-VTS-022 cover the standard 3×3 setup. Launch scope is pending.
+export const launchPadHooks={'30010LPS':'Short Launch Pad hooks','30010LPL':'Long Launch Pad hooks'}
+export function vtsLaunchPadCheck(build){
+ if(build.picks?.[0]!=='vts'||build.mounts?.[0]==null||build.vtsLaunchPadPlanned!==true)return {issue:'',note:''}
+ const issues=[]
+ if(build.width<mm(39)-.05||build.width>mm(43)+.05)
+  issues.push('The Launch Pad with standard VTS requires 39–43 in of inside rack width.')
+ if(!build.vtsHardware?.horns)issues.push('Select 9-inch or 12-inch VTS weight horns for Launch Pad plate loading.')
+ const hooks=launchPadHooks[build.vtsLaunchHooks]
+ if(!hooks)issues.push('Select dedicated Short or Long Launch Pad hooks.')
+ if(build.vtsLaunchSafetyPins!==true)issues.push(build.vtsLaunchSafetyPins===false?
+  'Launch Pad safety pins are missing.':'Confirm Launch Pad safety pins are available.')
+ const note='Launch Pad (3000LP) is a planning reference.'+
+  (hooks?' Selected: '+hooks+' ('+build.vtsLaunchHooks+').':'')+
+  ' Operating clearance and the appropriate hook offset remain unverified.'
+ return {issue:issues.join(' '),note}
+}
 export const vtsAllBarOptions={
  BPAB35:{label:'35-inch ALL BAR',width:[39,40]},
  BPAB36:{label:'36-inch ALL BAR',width:[41,43]},

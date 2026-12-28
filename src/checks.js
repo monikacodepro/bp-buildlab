@@ -1,4 +1,4 @@
-import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue,vtsBarTiltNotice,vtsHitchPinSizeCheck,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsAresCheck,vtsPerchPlacementIssue,vtsPerchLockCheck,vtsShockAbsorberSeatCheck,vtsHandlesPlacementCheck,vtsHandlesLatchCheck,vtsShockAbsorberFaceNotice,vtsLowerAccessCheck,vtsFeatherBarCheck,vtsAllBarCheck} from './vtsHardware.js'
+import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue,vtsBarTiltNotice,vtsHitchPinSizeCheck,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsAresCheck,vtsPerchPlacementIssue,vtsPerchLockCheck,vtsShockAbsorberSeatCheck,vtsHandlesPlacementCheck,vtsHandlesLatchCheck,vtsShockAbsorberFaceNotice,vtsLowerAccessCheck,vtsFeatherBarCheck,vtsAllBarCheck,vtsLaunchPadCheck} from './vtsHardware.js'
 import {fitProduct,listings} from './listings.js'
 import {mm,parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
@@ -35,6 +35,9 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
   if(latch?.endsWith('L'))issues.push('ISO Handles require a 28–30 mm VTS latch pair.')
   if(!b.vtsHardware.horns)missing.push('Select VTS weight horns to complete the ISO Handles plate-loading setup.')
  }
+ const launchPad=vtsLaunchPadCheck(b)
+ if(launchPad.issue)issues.push(launchPad.issue)
+ if(launchPad.note)scopeNotes.push(launchPad.note)
  const allBar=vtsAllBarCheck(b)
  if(allBar.issue)issues.push(allBar.issue)
  if(allBar.note)scopeNotes.push(allBar.note)

@@ -823,3 +823,27 @@ test('ALL BAR planning applies the workbook width bands and latch requirement',a
  build.vtsAllBar='BPAB40'
  assert.match(vtsAllBarCheck(build).issue,/J-hooks only/)
 })
+
+test('Launch Pad reference checks rack width and dedicated hardware without changing checkout',async()=>{
+ const {vtsLaunchPadCheck}=await import('./src/vtsHardware.js')
+ const {lines}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ build.vtsLaunchPadPlanned=true
+ assert.match(vtsLaunchPadCheck(build).issue,/weight horns.*dedicated.*safety pins/i)
+ build.vtsHardware.horns='3000WH9'
+ build.vtsLaunchHooks='30010LPS'
+ build.vtsLaunchSafetyPins=true
+ assert.ok(valid(build))
+ assert.equal(vtsLaunchPadCheck(build).issue,'')
+ assert.match(vtsLaunchPadCheck(build).note,/offset remain unverified/)
+ assert.ok(!lines(build).some(row=>row.name.includes('3000LP')))
+ assert.ok(vtsPackageCartUrl(build))
+ build.width=mm(38)
+ assert.match(vtsLaunchPadCheck(build).issue,/39–43 in/)
+ build.vtsLaunchPadPlanned=false
+ assert.equal(vtsLaunchPadCheck(build).issue,'')
+})

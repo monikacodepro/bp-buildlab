@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess,vtsFeatherBarCheck,vtsAllBarOptions,vtsAllBarCheck} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess,vtsFeatherBarCheck,vtsAllBarOptions,vtsAllBarCheck,launchPadHooks,vtsLaunchPadCheck} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -206,6 +206,8 @@ el('cart').onclick=()=>{
  if(featherBar.note)csvRows.push(['Feather Barbell planning note: '+[featherBar.issue,featherBar.note].filter(Boolean).join(' '),'','','',''])
  const allBar=vtsAllBarCheck(b)
  if(allBar.note)csvRows.push(['ALL BAR planning note: '+[allBar.issue,allBar.note].filter(Boolean).join(' '),'','','',''])
+ const launchPad=vtsLaunchPadCheck(b)
+ if(launchPad.note)csvRows.push(['Launch Pad planning note: '+[launchPad.issue,launchPad.note].filter(Boolean).join(' '),'','','',''])
  if(hardwareNotice)csvRows.push(['VTS hardware note: '+hardwareNotice,'','','',''])
  const csv=csvRows.map(row=>row.map(quote).join(',')).join('\r\n')
  downloadBuildFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
@@ -517,6 +519,39 @@ function render(){
   const note=document.createElement('p')
   const holeField=needsVtsThroughHole(b)?'vtsThroughHole':needsVtsFrontHole(b)?'vtsFrontHole':null
   const confirmations=[]
+  if(b.picks?.[0]==='vts'){
+   const label=document.createElement('label')
+   const planned=document.createElement('input')
+   planned.type='checkbox'
+   planned.checked=b.vtsLaunchPadPlanned===true
+   planned.onchange=()=>{
+    if(planned.checked)b.vtsLaunchPadPlanned=true
+    else delete b.vtsLaunchPadPlanned
+    render()
+   }
+   label.append(planned,' Plan to use a Launch Pad')
+   hardware.append(label)
+   if(planned.checked){
+    const hookLabel=document.createElement('label')
+    hookLabel.textContent='Launch Pad hooks'
+    const select=document.createElement('select')
+    select.add(new Option('Unverified',''))
+    for(const [sku,name] of Object.entries(launchPadHooks))select.add(new Option(name,sku))
+    select.value=b.vtsLaunchHooks??''
+    select.onchange=()=>{
+     if(select.value)b.vtsLaunchHooks=select.value
+     else delete b.vtsLaunchHooks
+     render()
+    }
+    hookLabel.append(select)
+    hardware.append(hookLabel)
+    confirmations.push(['vtsLaunchSafetyPins','Launch Pad safety pins','Available','Missing'])
+    const check=vtsLaunchPadCheck(b)
+    const message=document.createElement('p')
+    message.textContent=[check.issue,check.note].filter(Boolean).join(' ')
+    hardware.append(message)
+   }
+  }
   if(b.picks?.[0]==='vts'&&b.name==='REP PR-5000'&&b.vtsAresPlacement)
    confirmations.push(['vtsAresTravelCrosses','Planned VTS travel with Ares','Crosses parked trolley','Stays above parked trolley'])
   if(holeField)confirmations.push([holeField,holeField==='vtsThroughHole'?'Lateral through-holes':'Front-facing holes','Present','Absent'])
