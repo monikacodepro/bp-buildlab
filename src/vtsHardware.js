@@ -160,6 +160,9 @@ export function vtsLowerAccessCheck(build){
  if(build.vtsPerchRearAccess===false)
   issues.push('Rear thumb-nut access is blocked. The Trolley Perches require clearance behind the uprights.')
  else if(build.vtsPerchRearAccess!==true)notes.push('Confirm rear thumb-nut access behind both uprights.')
+ const clearanceRule='The workbook requires at least 4¼ in of clearance above the mounting pin hole for the perch and Shock Absorber.'
+ if(build.vtsPerchPinClearance===false)issues.push('Available clearance is below the workbook minimum. '+clearanceRule)
+ else if(build.vtsPerchPinClearance!==true)notes.push('Mounting pin clearance is unverified. '+clearanceRule)
  return {issue:issues.join(' '),note:notes.join(' ')}
 }
 export function vtsPerchNotice(build){

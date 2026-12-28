@@ -737,3 +737,27 @@ test('ISO Handles latch engagement warns independently of placement',async()=>{
  delete build.vtsHardware.handles
  assert.equal(vtsHandlesNotice(build),'')
 })
+
+test('PR-5000 perch and absorber setup checks the workbook minimum above the mounting pin hole',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsPerchNotice}=await import('./src/vtsHardware.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',perch:'3000VTSSA'}
+ build.vtsLowerAccess=true
+ build.vtsPerchRearAccess=true
+ assert.match(vtsPerchNotice(build),/Mounting pin clearance is unverified/)
+ build.vtsPerchPinClearance=false
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/Available clearance is below the workbook minimum/)
+ assert.match(vtsPerchNotice(build),/at least 4¼ in/)
+ assert.equal(vtsPackageCartUrl(build),null)
+ build.vtsPerchPinClearance=true
+ assert.ok(vtsPackageCartUrl(build))
+ assert.doesNotMatch(vtsPerchNotice(build),/below the workbook minimum/)
+ build.vtsPerchPinClearance=false
+ build.vtsHardware.perch='3000VTSD'
+ assert.ok(vtsPackageCartUrl(build))
+})

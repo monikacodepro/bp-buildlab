@@ -507,6 +507,7 @@ function render(){
     if(needsVtsLowerAccess(b)){
      confirmations.push(['vtsLowerAccess','Lower upright access for trolley supports','Clear','Blocked by crossmember or gusset'])
      confirmations.push(['vtsPerchRearAccess','Rear thumb-nut access','Accessible','Blocked'])
+     confirmations.push(['vtsPerchPinClearance','Clearance above mounting pin hole','At least 4¼ in','Less than 4¼ in'])
     }
    }
   }
