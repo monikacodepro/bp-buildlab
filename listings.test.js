@@ -611,3 +611,25 @@ test('Ares loaded-horn advisory applies to shallow four-post rack depths only',a
  delete build.vtsHardware.horns
  assert.doesNotMatch(vtsAresCheck(build).note,/may interfere/)
 })
+
+test('planned VTS travel cannot cross the parked Ares trolley on a shared upright',async()=>{
+ const {vtsAresCheck}=await import('./src/vtsHardware.js')
+ const {assess}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ build.vtsAresPlacement='correct'
+ assert.match(vtsAresCheck(build).note,/Confirm the planned VTS travel/)
+ build.vtsAresTravelCrosses=true
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/travel crosses the parked Ares trolley/)
+ assert.equal(vtsPackageCartUrl(build),null)
+ build.vtsAresTravelCrosses=false
+ assert.ok(vtsPackageCartUrl(build))
+ assert.match(vtsAresCheck(build).note,/Full travel and loaded-plate clearance are unverified/)
+ delete build.vtsAresPlacement
+ build.vtsAresTravelCrosses=true
+ assert.equal(vtsAresCheck(build).issue,'')
+})

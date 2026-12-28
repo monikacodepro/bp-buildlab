@@ -471,6 +471,8 @@ function render(){
   const note=document.createElement('p')
   const holeField=needsVtsThroughHole(b)?'vtsThroughHole':needsVtsFrontHole(b)?'vtsFrontHole':null
   const confirmations=[]
+  if(b.picks?.[0]==='vts'&&b.name==='REP PR-5000'&&b.vtsAresPlacement)
+   confirmations.push(['vtsAresTravelCrosses','Planned VTS travel with Ares','Crosses parked trolley','Stays above parked trolley'])
   if(holeField)confirmations.push([holeField,holeField==='vtsThroughHole'?'Lateral through-holes':'Front-facing holes','Present','Absent'])
   if(needsVtsFrontHole(b)){
    confirmations.push(['vtsHookTips','Compatible hook tips','Fitted','Missing'])

@@ -39,9 +39,16 @@ export function vtsAresCheck(build){
  const clearance='Full travel and loaded-plate clearance are unverified.'+
   (shallowFourPost&&hasHorns?
    ' Workbook clearance advisory: on 16- or 24-inch four-post PR-5000 racks with Ares, loaded VTS horns may interfere with the Ares stack shrouds or rear uprights.':'')
- if(placement==='conflict')return {issue:rule,note:clearance}
- if(placement==='unverified')return {issue:'',note:'Ares placement unverified. '+rule+' '+clearance}
- return {issue:'',note:'Ares placement matches the workbook rule. '+clearance}
+ const travelIssue=build.vtsAresTravelCrosses===true?
+  'The planned VTS travel crosses the parked Ares trolley. The trolleys cannot pass each other on the same upright.':''
+ const travelNote=build.vtsAresTravelCrosses==null?
+  'Confirm the planned VTS travel stays above the parked Ares trolley.':''
+ const placementNote=placement==='unverified'?'Ares placement unverified. '+rule:
+  placement==='correct'?'Ares placement matches the workbook rule.':''
+ return {
+  issue:[placement==='conflict'?rule:'',travelIssue].filter(Boolean).join(' '),
+  note:[placementNote,travelNote,clearance].filter(Boolean).join(' ')
+ }
 }
 export function vtsBarIssue(build){
  if(build.picks?.[0]!=='vts'||!excludedVtsBars.includes(build.vtsBar))return ''
