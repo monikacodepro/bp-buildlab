@@ -715,3 +715,25 @@ test('missing side hex ports block checkout only when standard VTS horns are sel
  delete build.vtsHardware.horns
  assert.ok(vtsPackageCartUrl(build))
 })
+
+test('ISO Handles latch engagement warns independently of placement',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsHandlesNotice}=await import('./src/vtsHardware.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',horns:'3000WH9',handles:'30007'}
+ build.vtsHandlesOnePerTrolley=true
+ const cart=vtsPackageCartUrl(build)
+ assert.match(vtsHandlesNotice(build),/Confirm both ISO Handles engage/)
+ build.vtsHandlesLatched=false
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/do not engage the VTS latch hooks/)
+ assert.match(vtsHandlesNotice(build),/do not engage the VTS latch hooks/)
+ assert.equal(vtsPackageCartUrl(build),cart)
+ build.vtsHandlesLatched=true
+ assert.doesNotMatch(vtsHandlesNotice(build),/engage/)
+ delete build.vtsHardware.handles
+ assert.equal(vtsHandlesNotice(build),'')
+})

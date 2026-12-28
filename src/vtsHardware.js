@@ -84,6 +84,15 @@ export function vtsHandlesPlacementCheck(build){
   return {issue:'',note:'Confirm one ISO Handle per VTS trolley clamp.'}
  return {issue:'',note:''}
 }
+// MNT-009 specifies that the ISO Handles latch via the VTS hooks.
+export function vtsHandlesLatchCheck(build){
+ if(build.picks?.[0]!=='vts'||build.vtsHardware?.handles!=='30007')return {issue:'',note:''}
+ if(build.vtsHandlesLatched===false)
+  return {issue:'One or both ISO Handles do not engage the VTS latch hooks.',note:''}
+ if(build.vtsHandlesLatched!==true)
+  return {issue:'',note:'Confirm both ISO Handles engage their VTS latch hooks.'}
+ return {issue:'',note:''}
+}
 export function vtsHandlesNotice(build){
  if(build.picks?.[0]!=='vts'||build.vtsHardware?.handles!=='30007')return ''
  const {latch,horns}=build.vtsHardware
@@ -93,7 +102,8 @@ export function vtsHandlesNotice(build){
  const compatibility=requirements.length?'ISO Handles: '+requirements.join(' and ')+'.':
   'ISO Handles use a 28.5 mm shaft. Motion clearance is unverified.'
  const placement=vtsHandlesPlacementCheck(build)
- return [compatibility,placement.issue||placement.note].filter(Boolean).join(' ')
+ const engagement=vtsHandlesLatchCheck(build)
+ return [compatibility,placement.issue||placement.note,engagement.issue||engagement.note].filter(Boolean).join(' ')
 }
 
 // MNT-007 specifies that the perch sits below the trolley.

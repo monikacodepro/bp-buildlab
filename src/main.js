@@ -490,8 +490,10 @@ function render(){
    label.append(tilt,' Planned use includes pronounced uneven bar tilt')
    hardware.append(label)
   }
-  if(vtsPostSize(b)===3&&b.vtsHardware?.handles==='30007')
+  if(vtsPostSize(b)===3&&b.vtsHardware?.handles==='30007'){
    confirmations.push(['vtsHandlesOnePerTrolley','ISO Handles placement','One per trolley','Other placement'])
+   confirmations.push(['vtsHandlesLatched','ISO Handles latch engagement','Both engage','One or both do not engage'])
+  }
   if(vtsPostSize(b)===3&&b.vtsHardware?.horns){
    confirmations.push(['vtsHornPortsAvailable','Weight horn side hex ports','Available on both trolleys','Missing or unavailable'])
    confirmations.push(['vtsHornLoadBalanced','Planned plate loading','Even','Uneven'])
