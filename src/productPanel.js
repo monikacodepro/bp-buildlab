@@ -1,7 +1,7 @@
 import iso from './product-images/iso.jpg?inline'
 import vts from './product-images/vts.jpg?inline'
 import lite from './product-images/lite.jpg?inline'
-import {vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsLiteAccessoryNotice,vtsPerchExclusion} from './vtsHardware.js'
+import {vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsLiteAccessoryNotice,vtsPerchExclusion,universalLadderHookReference} from './vtsHardware.js'
 import {lines} from './checks.js'
 import {repReference} from './model.js'
 import {inventory,fitProduct,source,usd,estimate} from './listings.js'
@@ -25,6 +25,12 @@ export function productPanel(b,entries,choose){
   const accessoryExclusion=vtsLiteAccessoryNotice(b)||vtsPerchExclusion(b)
   node(box,'b',hasPrices?'Estimated attachments · '+usd(quote.subtotalCents):'No priced attachments in this build')
   if(accessoryExclusion)node(box,'p',accessoryExclusion,'problem')
+  const ladderReference=universalLadderHookReference(b)
+  if(id==='partsEstimate'&&ladderReference){
+   const details=node(box,'details','')
+   node(details,'summary','Universal Ladder Hook compatibility')
+   node(details,'p',ladderReference,'muted')
+  }
   const hornSideNotice=vtsHornSideClearanceNotice(b)
   if(hornSideNotice)node(box,'p',hornSideNotice,'problem')
   if(id==='reviewEstimate'&&b.vtsHornLoadBalanced===false){

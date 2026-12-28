@@ -58,6 +58,11 @@ export function vtsPostSize(build){
  return {vts:3,vts22:2,vts23:2}[build.picks?.[0]]
 }
 // MNT-003 and MNT-009 exclude standard VTS horns and ISO Handles from VTS Lite.
+// MNT-006 and BP-VTS-005. Launch scope and operating clearance remain open.
+export function universalLadderHookReference(build){
+ if(!['vts','lite'].includes(build.picks?.[0])||build.mounts?.[0]==null)return ''
+ return 'Universal Ladder Hook (SKU 30011U) is a reference option for standard VTS 3×3 and VTS Lite latch systems. It adjusts for 28–50 mm bars and uses pre-installed hook tips without a separate horizontal hitch pin. Operating clearance and launch availability are unverified. This reference does not change the selected latch or checkout.'
+}
 export function vtsLiteAccessoryNotice(build){
  if(build.picks?.[0]!=='lite')return ''
  return 'The standard VTS screw-in weight horns and ISO Handles are incompatible with VTS Lite and are excluded from this build.'

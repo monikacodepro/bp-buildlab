@@ -761,3 +761,23 @@ test('PR-5000 perch and absorber setup checks the workbook minimum above the mou
  build.vtsHardware.perch='3000VTSD'
  assert.ok(vtsPackageCartUrl(build))
 })
+
+test('Universal Ladder Hook is a reference for selected standard 3×3 and Lite pairs only',async()=>{
+ const {universalLadderHookReference}=await import('./src/vtsHardware.js')
+ const {lines}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30010CS'}
+ assert.match(universalLadderHookReference(build),/30011U.*28–50 mm/)
+ assert.ok(!lines(build).some(row=>row.name.includes('30011U')))
+ assert.equal(vtsPackageCartUrl(build),'https://bulletprooffitnessequipment.com/cart/42077926326387:1')
+ build.picks[0]='lite'
+ assert.match(universalLadderHookReference(build),/Operating clearance.*unverified/)
+ build.picks[0]='vts22'
+ assert.equal(universalLadderHookReference(build),'')
+ delete build.mounts[0]
+ build.picks[0]='vts'
+ assert.equal(universalLadderHookReference(build),'')
+})
