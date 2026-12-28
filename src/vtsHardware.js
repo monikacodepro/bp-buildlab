@@ -217,6 +217,14 @@ export function vtsHornSideClearanceNotice(build){
  if(vtsPostSize(build)!==3||build.vtsHardware?.horns!=='3000WH12')return ''
  return 'Side clearance for the 12-inch VTS horns is unverified. Check both sides of the rack for walls or other obstructions during plate loading and throughout travel.'
 }
+// MNT-003 requires threaded outer side hex ports on the standard VTS trolleys.
+export function vtsHornPortCheck(build){
+ if(vtsPostSize(build)!==3||!build.vtsHardware?.horns)return {issue:'',note:''}
+ if(build.vtsHornPortsAvailable===false)return {
+  issue:'VTS screw-in weight horns require threaded outer side hex ports on both trolleys.',note:''
+ }
+ return {issue:'',note:build.vtsHornPortsAvailable===true?'':'Confirm both threaded outer side hex ports are available for the VTS weight horns.'}
+}
 export function vtsHornLoadingNotice(build){
  if(vtsPostSize(build)!==3||!build.vtsHardware?.horns||build.vtsHornLoadBalanced===true)return ''
  return build.vtsHornLoadBalanced===false?

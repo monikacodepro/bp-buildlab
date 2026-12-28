@@ -696,3 +696,22 @@ test('blocked rear thumb-nut access is flagged even when lower access is clear',
  assert.ok(vtsPackageCartUrl(build))
  assert.doesNotMatch(vtsPerchNotice(build),/access is blocked/)
 })
+
+test('missing side hex ports block checkout only when standard VTS horns are selected',async()=>{
+ const {assess}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',horns:'3000WH9'}
+ assert.match(assess(build,{},[]).join(' '),/Confirm both threaded outer side hex ports/)
+ build.vtsHornPortsAvailable=false
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/require threaded outer side hex ports/)
+ assert.equal(vtsPackageCartUrl(build),null)
+ build.vtsHornPortsAvailable=true
+ assert.ok(vtsPackageCartUrl(build))
+ build.vtsHornPortsAvailable=false
+ delete build.vtsHardware.horns
+ assert.ok(vtsPackageCartUrl(build))
+})

@@ -1,4 +1,4 @@
-import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue,vtsBarTiltNotice,vtsHitchPinSizeCheck,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsAresCheck,vtsPerchPlacementIssue,vtsPerchLockCheck,vtsShockAbsorberSeatCheck,vtsHandlesPlacementCheck,vtsShockAbsorberFaceNotice,vtsLowerAccessCheck} from './vtsHardware.js'
+import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue,vtsBarTiltNotice,vtsHitchPinSizeCheck,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsAresCheck,vtsPerchPlacementIssue,vtsPerchLockCheck,vtsShockAbsorberSeatCheck,vtsHandlesPlacementCheck,vtsShockAbsorberFaceNotice,vtsLowerAccessCheck} from './vtsHardware.js'
 import {fitProduct,listings} from './listings.js'
 import {mm,parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
@@ -42,6 +42,9 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
  if(topAccessIssue)issues.push(topAccessIssue)
  else if(vtsPostSize(b)===3&&b.vtsTopAccess!==true)
   scopeNotes.push('Installation access: confirm access to the top of both uprights in Parts.')
+ const hornPorts=vtsHornPortCheck(b)
+ if(hornPorts.issue)issues.push(hornPorts.issue)
+ if(hornPorts.note)scopeNotes.push(hornPorts.note)
  const hornSideNotice=vtsHornSideClearanceNotice(b)
  if(hornSideNotice)scopeNotes.push(hornSideNotice)
  const hornLoadingNotice=vtsHornLoadingNotice(b)

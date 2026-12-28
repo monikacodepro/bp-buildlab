@@ -1,6 +1,6 @@
 import {estimate,fitProduct,inventory,usd} from './listings.js'
 import {presets} from './model.js'
-import {vtsHardwareLines,vtsPerchIssue,vtsBarIssue,vtsThroughHoleIssue,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue,vtsAresCheck,vtsPerchPlacementIssue,vtsLowerAccessCheck} from './vtsHardware.js'
+import {vtsHardwareLines,vtsPerchIssue,vtsBarIssue,vtsThroughHoleIssue,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue,vtsAresCheck,vtsPerchPlacementIssue,vtsLowerAccessCheck,vtsHornPortCheck} from './vtsHardware.js'
 import {lines} from './checks.js'
 // Only exact configuration mappings are eligible for a Shopify payload.
 export const variants={}
@@ -61,6 +61,8 @@ export function checkoutVariantId(name,overrides=[]){
 function vtsAccessoryIssue(build){
  if(build.picks?.[0]!=='vts')return ''
  const {handles,horns,latch}=build.vtsHardware??{}
+ const hornIssue=vtsHornPortCheck(build).issue
+ if(hornIssue)return hornIssue
  const barIssue=vtsBarIssue(build)||vtsThroughHoleIssue(build)||vtsFrontHoleIssue(build)||vtsTopAccessIssue(build)||vtsHookTipsIssue(build)||vtsAresCheck(build).issue
  if(barIssue)return barIssue
  const perchIssue=vtsPerchIssue(build)||vtsPerchPlacementIssue(build)||vtsLowerAccessCheck(build).issue

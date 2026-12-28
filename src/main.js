@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -192,6 +192,8 @@ el('cart').onclick=()=>{
  if(handlesNotice)csvRows.push(['VTS handles note: '+handlesNotice,'','','',''])
  if(perchNotice)csvRows.push(['VTS trolley support note: '+perchNotice,'','','',''])
  const hornLoadingNotice=vtsHornLoadingNotice(b)
+ const hornPorts=vtsHornPortCheck(b)
+ if(hornPorts.issue||hornPorts.note)csvRows.push(['VTS weight horn mounting note: '+(hornPorts.issue||hornPorts.note),'','','',''])
  const hornSideNotice=vtsHornSideClearanceNotice(b)
  if(hornSideNotice)csvRows.push(['VTS side clearance note: '+hornSideNotice,'','','',''])
  if(hornLoadingNotice)csvRows.push(['VTS weight horn note: '+hornLoadingNotice,'','','',''])
@@ -490,7 +492,10 @@ function render(){
   }
   if(vtsPostSize(b)===3&&b.vtsHardware?.handles==='30007')
    confirmations.push(['vtsHandlesOnePerTrolley','ISO Handles placement','One per trolley','Other placement'])
-  if(vtsPostSize(b)===3&&b.vtsHardware?.horns)confirmations.push(['vtsHornLoadBalanced','Planned plate loading','Even','Uneven'])
+  if(vtsPostSize(b)===3&&b.vtsHardware?.horns){
+   confirmations.push(['vtsHornPortsAvailable','Weight horn side hex ports','Available on both trolleys','Missing or unavailable'])
+   confirmations.push(['vtsHornLoadBalanced','Planned plate loading','Even','Uneven'])
+  }
   if(vtsPostSize(b)===3&&b.vtsHardware?.perch){
    confirmations.push(['vtsPerchBelow','Trolley Perch placement','Below trolleys','At or above trolleys'])
    confirmations.push(['vtsPerchLocked','Trolley Perch rear thumb nuts','Secured','Unsecured'])
