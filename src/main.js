@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess,vtsFeatherBarCheck,vtsAllBarOptions,vtsAllBarCheck,launchPadHooks,vtsLaunchPadCheck,highLowUprightOptions,vtsHighLowCheck,liftAssistOptions,vtsLiftAssistCheck,hexportMountOptions,vtsHexportCheck,vtsBearingHandlesCheck,vtsSwivelHandleCheck} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess,vtsFeatherBarCheck,vtsAllBarOptions,vtsAllBarCheck,launchPadHooks,vtsLaunchPadCheck,highLowUprightOptions,vtsHighLowCheck,liftAssistOptions,vtsLiftAssistCheck,hexportMountOptions,vtsHexportCheck,vtsBearingHandlesCheck,vtsSwivelHandleCheck,vtsDualPortHandleOptions,vtsDualPortHandleCheck} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -218,6 +218,8 @@ el('cart').onclick=()=>{
  if(bearingHandles.note)csvRows.push(['360 Bearing Handles planning note: '+[bearingHandles.issue,bearingHandles.note].filter(Boolean).join(' '),'','','',''])
  const swivel=vtsSwivelHandleCheck(b)
  if(swivel.note)csvRows.push(['VTS Swivel Handles planning note: '+[swivel.issue,swivel.note].filter(Boolean).join(' '),'','','',''])
+ const dualPortHandle=vtsDualPortHandleCheck(b)
+ if(dualPortHandle.note)csvRows.push(['Dual hex-port handle planning note: '+[dualPortHandle.issue,dualPortHandle.note].filter(Boolean).join(' '),'','','',''])
  if(hardwareNotice)csvRows.push(['VTS hardware note: '+hardwareNotice,'','','',''])
  const csv=csvRows.map(row=>row.map(quote).join(',')).join('\r\n')
  downloadBuildFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
@@ -421,6 +423,27 @@ function render(){
  }
  const hardware=el('vtsHardware')
  hardware.replaceChildren()
+ if(b.picks?.[0]==='vts'){
+  const label=document.createElement('label')
+  label.textContent='Dual hex-port handle planning'
+  const select=document.createElement('select')
+  select.add(new Option('None',''))
+  for(const [sku,name] of Object.entries(vtsDualPortHandleOptions))select.add(new Option(name+' · '+sku,sku))
+  select.value=b.vtsDualPortHandle??''
+  select.onchange=()=>{
+   if(select.value)b.vtsDualPortHandle=select.value
+   else delete b.vtsDualPortHandle
+   render()
+  }
+  label.append(select)
+  hardware.append(label)
+  const check=vtsDualPortHandleCheck(b)
+  if(check.note){
+   const message=document.createElement('p')
+   message.textContent=[check.issue,check.note].filter(Boolean).join(' ')
+   hardware.append(message)
+  }
+ }
  if(['vts','lite'].includes(b.picks?.[0])){
   const label=document.createElement('label')
   const planned=document.createElement('input')
@@ -630,6 +653,8 @@ function render(){
   const note=document.createElement('p')
   const holeField=needsVtsThroughHole(b)?'vtsThroughHole':needsVtsFrontHole(b)?'vtsFrontHole':null
   const confirmations=[]
+  if(b.picks?.[0]==='vts'&&b.vtsDualPortHandle)
+   confirmations.push(['vtsDualSmallPorts','Dual small hex ports','Available','Missing or wrong interface'])
   if(vtsPostSize(b)===3&&b.vtsBearingHandlesPlanned===true){
    confirmations.push(['vtsBearingTube','VTS Telescopic Tubes','Available','Missing'])
    confirmations.push(['vtsBearingThreeSetting','VTS front plates','3-setting','Legacy 2-setting'])

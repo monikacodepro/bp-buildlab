@@ -165,6 +165,23 @@ export function vtsHardwareLines(build){
 // MNT-009 specifies one ISO Handle in each standard VTS trolley clamp.
 // MNT-011 covers the standard 3×3 VTS and Telescopic Tube interface.
 // MNT-012 documents the standard 3×3 VTS front-latch interface.
+export const vtsDualPortHandleOptions={BP3DH1:'3D Handles',BPAH1:'Adjustable Handle'}
+// MNT-013 distinguishes the dual small hex ports from the Isolator single large port.
+export function vtsDualPortHandleCheck(build){
+ const sku=build.vtsDualPortHandle
+ if(build.picks?.[0]!=='vts'||build.mounts?.[0]==null||!Object.hasOwn(vtsDualPortHandleOptions,sku))
+  return {issue:'',note:''}
+ const issues=[],notes=[
+  vtsDualPortHandleOptions[sku]+' ('+sku+') is a planning reference. Operating clearance remains unverified.'
+ ]
+ if(build.vtsDualSmallPorts===false)issues.push('This handle requires dual small hex ports. The Isolator single large hex port is incompatible.')
+ else if(build.vtsDualSmallPorts!==true)notes.push('Confirm the dual small VTS hex ports are available. The Isolator single large hex port is incompatible.')
+ if(!build.vtsHardware?.horns)issues.push('Select VTS weight horns for plate loading.')
+ notes.push(sku==='BPAH1'?
+  'The Adjustable Handle has fixed hex orientation on VTS and provides offset grips. Neutral-grip rotation is unavailable.' :
+  'The workbook lists the 3D Handles Smith-mode locking hook as still in testing.')
+ return {issue:issues.join(' '),note:notes.join(' ')}
+}
 export function vtsSwivelHandleCheck(build){
  const product=build.picks?.[0]
  if(build.vtsSwivelPlanned!==true||!['vts','lite'].includes(product)||build.mounts?.[0]==null)

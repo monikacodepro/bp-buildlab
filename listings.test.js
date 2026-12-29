@@ -953,3 +953,29 @@ test('Swivel Handles allow front-hole hooks and distinguish the recommended hitc
  build.picks[0]='lite'
  assert.match(vtsSwivelHandleCheck(build).issue,/incompatible with VTS Lite/)
 })
+
+test('3D and Adjustable Handles planning checks the dual-port interface and horns',async()=>{
+ const {vtsDualPortHandleCheck}=await import('./src/vtsHardware.js')
+ const {assess,lines}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ const cart=vtsPackageCartUrl(build)
+ build.vtsDualPortHandle='BP3DH1'
+ assert.match(vtsDualPortHandleCheck(build).note,/Confirm the dual small VTS hex ports/)
+ build.vtsDualSmallPorts=false
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/single large hex port is incompatible.*weight horns/)
+ assert.match(vtsDualPortHandleCheck(build).note,/Smith-mode locking hook as still in testing/)
+ assert.equal(vtsPackageCartUrl(build),cart)
+ build.vtsDualPortHandle='BPAH1'
+ build.vtsDualSmallPorts=true
+ build.vtsHardware.horns='3000WH9'
+ assert.equal(vtsDualPortHandleCheck(build).issue,'')
+ assert.match(vtsDualPortHandleCheck(build).note,/Neutral-grip rotation is unavailable/)
+ assert.ok(!lines(build).some(row=>row.name.includes('BPAH1')))
+ build.picks[0]='lite'
+ assert.equal(vtsDualPortHandleCheck(build).note,'')
+})
