@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess,vtsFeatherBarCheck,vtsAllBarOptions,vtsAllBarCheck,launchPadHooks,vtsLaunchPadCheck,highLowUprightOptions,vtsHighLowCheck,liftAssistOptions,vtsLiftAssistCheck,hexportMountOptions,vtsHexportCheck,vtsBearingHandlesCheck} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess,vtsFeatherBarCheck,vtsAllBarOptions,vtsAllBarCheck,launchPadHooks,vtsLaunchPadCheck,highLowUprightOptions,vtsHighLowCheck,liftAssistOptions,vtsLiftAssistCheck,hexportMountOptions,vtsHexportCheck,vtsBearingHandlesCheck,vtsSwivelHandleCheck} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -216,6 +216,8 @@ el('cart').onclick=()=>{
  if(hexport.note)csvRows.push(['Hexport ISO Handles planning note: '+[hexport.issue,hexport.note].filter(Boolean).join(' '),'','','',''])
  const bearingHandles=vtsBearingHandlesCheck(b)
  if(bearingHandles.note)csvRows.push(['360 Bearing Handles planning note: '+[bearingHandles.issue,bearingHandles.note].filter(Boolean).join(' '),'','','',''])
+ const swivel=vtsSwivelHandleCheck(b)
+ if(swivel.note)csvRows.push(['VTS Swivel Handles planning note: '+[swivel.issue,swivel.note].filter(Boolean).join(' '),'','','',''])
  if(hardwareNotice)csvRows.push(['VTS hardware note: '+hardwareNotice,'','','',''])
  const csv=csvRows.map(row=>row.map(quote).join(',')).join('\r\n')
  downloadBuildFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
@@ -419,6 +421,25 @@ function render(){
  }
  const hardware=el('vtsHardware')
  hardware.replaceChildren()
+ if(['vts','lite'].includes(b.picks?.[0])){
+  const label=document.createElement('label')
+  const planned=document.createElement('input')
+  planned.type='checkbox'
+  planned.checked=b.vtsSwivelPlanned===true
+  planned.onchange=()=>{
+   if(planned.checked)b.vtsSwivelPlanned=true
+   else delete b.vtsSwivelPlanned
+   render()
+  }
+  label.append(planned,' Plan to use VTS Swivel Handles')
+  hardware.append(label)
+  const swivel=vtsSwivelHandleCheck(b)
+  if(swivel.note){
+   const message=document.createElement('p')
+   message.textContent=[swivel.issue,swivel.note].filter(Boolean).join(' ')
+   hardware.append(message)
+  }
+ }
  if(['vts','lite'].includes(b.picks?.[0])){
   const label=document.createElement('label')
   const planned=document.createElement('input')

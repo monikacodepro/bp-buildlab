@@ -164,6 +164,22 @@ export function vtsHardwareLines(build){
 }
 // MNT-009 specifies one ISO Handle in each standard VTS trolley clamp.
 // MNT-011 covers the standard 3×3 VTS and Telescopic Tube interface.
+// MNT-012 documents the standard 3×3 VTS front-latch interface.
+export function vtsSwivelHandleCheck(build){
+ const product=build.picks?.[0]
+ if(build.vtsSwivelPlanned!==true||!['vts','lite'].includes(product)||build.mounts?.[0]==null)
+  return {issue:'',note:''}
+ const reference='VTS Swivel Handles (BPSHV) are a planning reference. Operating clearance remains unverified.'
+ if(product==='lite')return {issue:'VTS Swivel Handles are incompatible with VTS Lite.',note:reference}
+ const {latch,horns}=build.vtsHardware??{}
+ const issues=[]
+ if(!latch)issues.push('Select a VTS latch for the Swivel Handles.')
+ if(!horns)issues.push('Select VTS weight horns for Swivel Handle plate loading.')
+ const guidance=latch?.startsWith('30010')?
+  'The workbook recommends hitch-pin hooks with separate rack-matched horizontal hitch pins.':
+  'Front-hole hooks are supported. The workbook recommends hitch-pin hooks with separate rack-matched horizontal hitch pins.'
+ return {issue:issues.join(' '),note:reference+' '+guidance}
+}
 export function vtsBearingHandlesCheck(build){
  const product=build.picks?.[0]
  if(build.vtsBearingHandlesPlanned!==true||!['vts','lite'].includes(product)||build.mounts?.[0]==null)

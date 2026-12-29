@@ -930,3 +930,26 @@ test('360 Bearing Handles planning checks tubes, plates, VTS size and rack holes
  build.picks[0]='lite'
  assert.match(vtsBearingHandlesCheck(build).issue,/incompatible with VTS Lite/)
 })
+
+test('Swivel Handles allow front-hole hooks and distinguish the recommended hitch-pin option',async()=>{
+ const {vtsSwivelHandleCheck}=await import('./src/vtsHardware.js')
+ const {assess,lines}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsSwivelPlanned=true
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/Select a VTS latch for the Swivel Handles.*Select VTS weight horns/)
+ build.vtsHardware={latch:'30009S',horns:'3000WH9'}
+ assert.equal(vtsSwivelHandleCheck(build).issue,'')
+ assert.match(vtsSwivelHandleCheck(build).note,/Front-hole hooks are supported/)
+ const cart=vtsPackageCartUrl(build)
+ assert.ok(cart)
+ assert.equal(vtsPackageCartUrl({...build,vtsSwivelPlanned:false}),cart)
+ assert.ok(!lines(build).some(row=>row.name.includes('BPSHV')))
+ build.vtsHardware.latch='30010CS'
+ assert.match(vtsSwivelHandleCheck(build).note,/rack-matched horizontal hitch pins/)
+ build.picks[0]='lite'
+ assert.match(vtsSwivelHandleCheck(build).issue,/incompatible with VTS Lite/)
+})
