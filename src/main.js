@@ -1,4 +1,4 @@
-import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess,vtsFeatherBarCheck,vtsAllBarOptions,vtsAllBarCheck,launchPadHooks,vtsLaunchPadCheck,highLowUprightOptions,vtsHighLowCheck,liftAssistOptions,vtsLiftAssistCheck,hexportMountOptions,vtsHexportCheck} from './vtsHardware.js'
+import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess,vtsFeatherBarCheck,vtsAllBarOptions,vtsAllBarCheck,launchPadHooks,vtsLaunchPadCheck,highLowUprightOptions,vtsHighLowCheck,liftAssistOptions,vtsLiftAssistCheck,hexportMountOptions,vtsHexportCheck,vtsBearingHandlesCheck} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
 import {illustrate,layoutState} from './interface.js'
@@ -214,6 +214,8 @@ el('cart').onclick=()=>{
  if(liftAssist.note)csvRows.push(['Lift Assist planning note: '+[liftAssist.issue,liftAssist.note].filter(Boolean).join(' '),'','','',''])
  const hexport=vtsHexportCheck(b)
  if(hexport.note)csvRows.push(['Hexport ISO Handles planning note: '+[hexport.issue,hexport.note].filter(Boolean).join(' '),'','','',''])
+ const bearingHandles=vtsBearingHandlesCheck(b)
+ if(bearingHandles.note)csvRows.push(['360 Bearing Handles planning note: '+[bearingHandles.issue,bearingHandles.note].filter(Boolean).join(' '),'','','',''])
  if(hardwareNotice)csvRows.push(['VTS hardware note: '+hardwareNotice,'','','',''])
  const csv=csvRows.map(row=>row.map(quote).join(',')).join('\r\n')
  downloadBuildFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
@@ -419,6 +421,25 @@ function render(){
  hardware.replaceChildren()
  if(['vts','lite'].includes(b.picks?.[0])){
   const label=document.createElement('label')
+  const planned=document.createElement('input')
+  planned.type='checkbox'
+  planned.checked=b.vtsBearingHandlesPlanned===true
+  planned.onchange=()=>{
+   if(planned.checked)b.vtsBearingHandlesPlanned=true
+   else delete b.vtsBearingHandlesPlanned
+   render()
+  }
+  label.append(planned,' Plan to use 360 Bearing Handles')
+  hardware.append(label)
+  const check=vtsBearingHandlesCheck(b)
+  if(check.note){
+   const message=document.createElement('p')
+   message.textContent=[check.issue,check.note].filter(Boolean).join(' ')
+   hardware.append(message)
+  }
+ }
+ if(['vts','lite'].includes(b.picks?.[0])){
+  const label=document.createElement('label')
   label.textContent='Hexport ISO Handles mounting'
   const select=document.createElement('select')
   select.add(new Option('None',''))
@@ -588,6 +609,10 @@ function render(){
   const note=document.createElement('p')
   const holeField=needsVtsThroughHole(b)?'vtsThroughHole':needsVtsFrontHole(b)?'vtsFrontHole':null
   const confirmations=[]
+  if(vtsPostSize(b)===3&&b.vtsBearingHandlesPlanned===true){
+   confirmations.push(['vtsBearingTube','VTS Telescopic Tubes','Available','Missing'])
+   confirmations.push(['vtsBearingThreeSetting','VTS front plates','3-setting','Legacy 2-setting'])
+  }
   if(b.picks?.[0]==='vts'){
    const label=document.createElement('label')
    const planned=document.createElement('input')

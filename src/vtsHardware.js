@@ -163,6 +163,24 @@ export function vtsHardwareLines(build){
  })
 }
 // MNT-009 specifies one ISO Handle in each standard VTS trolley clamp.
+// MNT-011 covers the standard 3×3 VTS and Telescopic Tube interface.
+export function vtsBearingHandlesCheck(build){
+ const product=build.picks?.[0]
+ if(build.vtsBearingHandlesPlanned!==true||!['vts','lite'].includes(product)||build.mounts?.[0]==null)
+  return {issue:'',note:''}
+ const reference='360 Bearing Handles (BP360BH) are a planning reference. Operating clearance remains unverified.'
+ if(product==='lite')return {issue:'360 Bearing Handles and VTS Telescopic Tubes are incompatible with VTS Lite.',note:reference}
+ const issues=[],notes=[reference]
+ if(build.hole==null||build.hole===0)notes.push('Confirm nominal 1-inch rack holes.')
+ else if(Math.abs(build.hole-mm(1))>=.05)issues.push('The workbook specifies nominal 1-inch holes for the Telescopic Tube setup.')
+ if(build.vtsBearingTube===false)issues.push('360 Bearing Handles require VTS Telescopic Tubes (3001TT).')
+ else if(build.vtsBearingTube!==true)notes.push('Confirm VTS Telescopic Tubes (3001TT) are available.')
+ if(build.vtsBearingThreeSetting===false)
+  issues.push('Legacy 2-setting plates require the 3-setting front-plate upgrade (300111).')
+ else if(build.vtsBearingThreeSetting!==true)notes.push('Confirm 3-setting VTS front plates.')
+ if(!build.vtsHardware?.horns)issues.push('Select VTS weight horns for plate loading.')
+ return {issue:issues.join(' '),note:notes.join(' ')}
+}
 export const hexportMountOptions={
  unverified:'Rear hex-port mounting unverified',
  rear:'Mount in rear trolley hex ports',

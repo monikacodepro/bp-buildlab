@@ -906,3 +906,27 @@ test('Hexport ISO Handles require the rear interface and exclude VTS Lite',async
  build.picks[0]='lite'
  assert.match(vtsHexportCheck(build).issue,/incompatible with VTS Lite/)
 })
+
+test('360 Bearing Handles planning checks tubes, plates, VTS size and rack holes',async()=>{
+ const {vtsBearingHandlesCheck}=await import('./src/vtsHardware.js')
+ const {assess,lines}=await import('./src/checks.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ build.vtsBearingHandlesPlanned=true
+ assert.match(vtsBearingHandlesCheck(build).note,/Confirm VTS Telescopic Tubes/)
+ build.vtsBearingTube=false
+ build.vtsBearingThreeSetting=false
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/3001TT.*300111.*weight horns/)
+ build.vtsBearingTube=true
+ build.vtsBearingThreeSetting=true
+ build.vtsHardware.horns='3000WH9'
+ assert.equal(vtsBearingHandlesCheck(build).issue,'')
+ assert.ok(!lines(build).some(row=>row.name.includes('BP360BH')||row.name.includes('3001TT')))
+ build.hole=mm(.625)
+ assert.match(vtsBearingHandlesCheck(build).issue,/1-inch holes/)
+ build.picks[0]='lite'
+ assert.match(vtsBearingHandlesCheck(build).issue,/incompatible with VTS Lite/)
+})
