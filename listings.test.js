@@ -1067,3 +1067,26 @@ test('inward rear Isolator gets the workbook four-post advisory without assertin
  delete build.vtsRearAttachment
  assert.equal(vtsRearAttachmentNotice(build),'')
 })
+
+test('Launch Pad swing obstruction remains separate from nominal side clearance and checkout',async()=>{
+ const {vtsLaunchPadCheck}=await import('./src/vtsHardware.js')
+ const {assess}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S',horns:'3000WH9'}
+ build.vtsLaunchPadPlanned=true
+ build.vtsLaunchHooks='30010LPS'
+ build.vtsLaunchSafetyPins=true
+ const cart=vtsPackageCartUrl(build)
+ assert.match(vtsLaunchPadCheck(build).note,/crossmembers, stabilizer bars, and rear attachments/)
+ build.vtsLaunchSwingBlocked=true
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/obstruction was reported in the planned Launch Pad swing path/)
+ assert.match(vtsLaunchPadCheck(build).note,/4[.]75 in of nominal side clearance/)
+ assert.equal(vtsPackageCartUrl(build),cart)
+ build.vtsLaunchSwingBlocked=false
+ assert.equal(vtsLaunchPadCheck(build).issue,'')
+ assert.match(vtsLaunchPadCheck(build).note,/Operating clearance.*unverified/)
+})

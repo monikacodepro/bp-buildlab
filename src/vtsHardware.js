@@ -126,12 +126,18 @@ export function vtsLaunchPadCheck(build){
  if(!hooks)issues.push('Select dedicated Short or Long Launch Pad hooks.')
  if(build.vtsLaunchSafetyPins!==true)issues.push(build.vtsLaunchSafetyPins===false?
   'Launch Pad safety pins are missing.':'Confirm Launch Pad safety pins are available.')
+ // CLR-004 calls out the moving footplate and nearby rack hardware.
+ if(build.vtsLaunchSwingBlocked===true)
+  issues.push('An obstruction was reported in the planned Launch Pad swing path.')
+ const swingNote=build.vtsLaunchSwingBlocked===false?
+  ' No swing-path obstruction was reported.':
+  ' Check the footplate swing path for crossmembers, stabilizer bars, and rear attachments.'
  const note='Launch Pad (3000LP) is a planning reference.'+
   (hooks?' Selected: '+hooks+' ('+build.vtsLaunchHooks+').':'')+
   (widthSupported?
    ' The 31.5 in platform has '+((build.width-mm(31.5))/(2*mm(1))).toFixed(2)+
    ' in of nominal side clearance per side when centered at rest.':'')+
-  ' Operating clearance and the appropriate hook offset remain unverified.'
+  swingNote+' Operating clearance and the appropriate hook offset remain unverified.'
  return {issue:issues.join(' '),note}
 }
 export const vtsAllBarOptions={

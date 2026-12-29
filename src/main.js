@@ -724,6 +724,7 @@ function render(){
     hookLabel.append(select)
     hardware.append(hookLabel)
     confirmations.push(['vtsLaunchSafetyPins','Launch Pad safety pins','Available','Missing'])
+    confirmations.push(['vtsLaunchSwingBlocked','Launch Pad swing path','Obstruction present','No obstruction reported'])
     const check=vtsLaunchPadCheck(b)
     const message=document.createElement('p')
     message.textContent=[check.issue,check.note].filter(Boolean).join(' ')
