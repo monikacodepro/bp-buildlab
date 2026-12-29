@@ -96,7 +96,8 @@ export const launchPadHooks={'30010LPS':'Short Launch Pad hooks','30010LPL':'Lon
 export function vtsLaunchPadCheck(build){
  if(build.picks?.[0]!=='vts'||build.mounts?.[0]==null||build.vtsLaunchPadPlanned!==true)return {issue:'',note:''}
  const issues=[]
- if(build.width<mm(39)-.05||build.width>mm(43)+.05)
+ const widthSupported=build.width>=mm(39)-.05&&build.width<=mm(43)+.05
+ if(!widthSupported)
   issues.push('The Launch Pad with standard VTS requires 39–43 in of inside rack width.')
  if(!build.vtsHardware?.horns)issues.push('Select 9-inch or 12-inch VTS weight horns for Launch Pad plate loading.')
  const hooks=launchPadHooks[build.vtsLaunchHooks]
@@ -105,6 +106,9 @@ export function vtsLaunchPadCheck(build){
   'Launch Pad safety pins are missing.':'Confirm Launch Pad safety pins are available.')
  const note='Launch Pad (3000LP) is a planning reference.'+
   (hooks?' Selected: '+hooks+' ('+build.vtsLaunchHooks+').':'')+
+  (widthSupported?
+   ' The 31.5 in platform has '+((build.width-mm(31.5))/(2*mm(1))).toFixed(2)+
+   ' in of nominal side clearance per side when centered at rest.':'')+
   ' Operating clearance and the appropriate hook offset remain unverified.'
  return {issue:issues.join(' '),note}
 }

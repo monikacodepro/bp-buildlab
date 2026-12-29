@@ -1000,3 +1000,24 @@ test('ALL BAR warns about the upper envelope for the documented 36-inch PR-5000 
  build.vtsAllBar='BPAB35'
  assert.doesNotMatch(vtsAllBarCheck(build).note,/increase the top envelope/)
 })
+
+test('Launch Pad side clearance uses the centered platform width and does not imply travel clearance',async()=>{
+ const {vtsLaunchPadCheck}=await import('./src/vtsHardware.js')
+ const {assess}=await import('./src/checks.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsLaunchPadPlanned=true
+ build.vtsLaunchHooks='30010LPS'
+ build.vtsLaunchSafetyPins=true
+ build.vtsHardware={latch:'30009S',horns:'3000WH9'}
+ assert.match(assess(build,{},[]).join(' '),/4[.]75 in of nominal side clearance per side when centered at rest/)
+ for(const [width,gap] of [[39,'3.75'],[43,'5.75']]){
+  build.width=mm(width)
+  assert.ok(vtsLaunchPadCheck(build).note.includes(gap+' in of nominal side clearance'))
+ }
+ assert.match(vtsLaunchPadCheck(build).note,/Operating clearance.*unverified/)
+ build.width=mm(38)
+ assert.match(vtsLaunchPadCheck(build).issue,/39–43 in/)
+ assert.doesNotMatch(vtsLaunchPadCheck(build).note,/nominal side clearance/)
+})
