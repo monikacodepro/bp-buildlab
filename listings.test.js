@@ -1043,3 +1043,27 @@ test('High/Low Pulley front obstruction is separate from unverified motion clear
  delete build.vtsHighLowUpright
  assert.equal(vtsHighLowCheck(build).note,'')
 })
+
+test('inward rear Isolator gets the workbook four-post advisory without asserting clearance',async()=>{
+ const {vtsRearAttachmentNotice}=await import('./src/vtsHardware.js')
+ const {assess}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ const cart=vtsPackageCartUrl(build)
+ build.vtsRearAttachment='inward'
+ build.front=mm(16)
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/inward-facing Isolator.*16- and 24-inch/)
+ assert.equal(vtsPackageCartUrl(build),cart)
+ build.posts=6
+ assert.doesNotMatch(vtsRearAttachmentNotice(build),/can interfere/)
+ build.posts=4
+ build.vtsRearAttachment='parked'
+ assert.match(vtsRearAttachmentNotice(build),/remains unverified/)
+ assert.doesNotMatch(vtsRearAttachmentNotice(build),/can interfere/)
+ delete build.vtsRearAttachment
+ assert.equal(vtsRearAttachmentNotice(build),'')
+})

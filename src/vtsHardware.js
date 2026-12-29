@@ -29,6 +29,22 @@ export const vtsAresOptions={
  correct:'VTS above Ares trolley · latch faces into rack',
  conflict:'VTS not above Ares trolley or latch faces out'
 }
+// CLR-009 identifies a risk configuration. Exact swept volumes are unverified.
+export const vtsRearAttachmentOptions={
+ inward:'Rear Isolator with pads or lever arms facing inward',
+ parked:'Rear Isolator parked high',
+ other:'Rear or middle VBS / Direct Flight'
+}
+export function vtsRearAttachmentNotice(build){
+ const placement=build.vtsRearAttachment
+ if(build.name!=='REP PR-5000'||build.picks?.[0]!=='vts'||build.mounts?.[0]==null||
+  !Object.hasOwn(vtsRearAttachmentOptions,placement))return ''
+ const unverified='VTS and rear attachment clearance throughout movement remains unverified.'
+ if(placement!=='inward'||build.posts!==4)return unverified
+ const shallow=[mm(16),mm(24)].includes(build.front)
+ return 'A VTS barbell or Launch Pad can interfere with inward-facing Isolator pads or lever arms on this four-post rack.'+
+  (shallow?' The workbook highlights the 16- and 24-inch front bays.':'')+' '+unverified
+}
 export function vtsAresCheck(build){
  const placement=build.picks?.[0]==='vts'&&build.name==='REP PR-5000'?build.vtsAresPlacement:undefined
  if(!placement)return {issue:'',note:''}

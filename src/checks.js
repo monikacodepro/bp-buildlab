@@ -1,4 +1,4 @@
-import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue,vtsBarTiltNotice,vtsHitchPinSizeCheck,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsAresCheck,vtsPerchPlacementIssue,vtsPerchLockCheck,vtsShockAbsorberSeatCheck,vtsHandlesPlacementCheck,vtsHandlesLatchCheck,vtsShockAbsorberFaceNotice,vtsLowerAccessCheck,vtsFeatherBarCheck,vtsAllBarCheck,vtsLaunchPadCheck,vtsHighLowCheck,vtsLiftAssistCheck,vtsHexportCheck,vtsBearingHandlesCheck,vtsSwivelHandleCheck,vtsDualPortHandleCheck} from './vtsHardware.js'
+import {vtsHardwareLines,vtsPostSize,vtsRequiredPins,vtsPerchIssue,vtsBarIssue,needsVtsThroughHole,vtsThroughHoleIssue,needsVtsFrontHole,vtsFrontHoleIssue,vtsTopAccessIssue,vtsHookTipsIssue,vtsBarTiltNotice,vtsHitchPinSizeCheck,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsAresCheck,vtsPerchPlacementIssue,vtsPerchLockCheck,vtsShockAbsorberSeatCheck,vtsHandlesPlacementCheck,vtsHandlesLatchCheck,vtsShockAbsorberFaceNotice,vtsLowerAccessCheck,vtsFeatherBarCheck,vtsAllBarCheck,vtsLaunchPadCheck,vtsHighLowCheck,vtsLiftAssistCheck,vtsHexportCheck,vtsBearingHandlesCheck,vtsSwivelHandleCheck,vtsDualPortHandleCheck,vtsRearAttachmentNotice} from './vtsHardware.js'
 import {fitProduct,listings} from './listings.js'
 import {mm,parts} from './model.js'
 import {collisions,pinIssue} from './collision.js'
@@ -62,6 +62,8 @@ export function assess(b,rules={},hits=collisions(b,rules),unit=1){
  const featherBar=vtsFeatherBarCheck(b)
  if(featherBar.issue)issues.push(featherBar.issue)
  if(featherBar.note)scopeNotes.push(featherBar.note)
+ const rearAttachment=vtsRearAttachmentNotice(b)
+ if(rearAttachment)scopeNotes.push(rearAttachment)
  const aresCheck=vtsAresCheck(b)
  if(aresCheck.issue)issues.push(aresCheck.issue)
  if(aresCheck.note)scopeNotes.push(aresCheck.note)
