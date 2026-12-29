@@ -979,3 +979,24 @@ test('3D and Adjustable Handles planning checks the dual-port interface and horn
  build.picks[0]='lite'
  assert.equal(vtsDualPortHandleCheck(build).note,'')
 })
+
+test('ALL BAR warns about the upper envelope for the documented 36-inch PR-5000 setup',async()=>{
+ const {vtsAllBarCheck}=await import('./src/vtsHardware.js')
+ const {assess}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ build.vtsAllBar='BPAB36'
+ const cart=vtsPackageCartUrl(build)
+ assert.doesNotMatch(vtsAllBarCheck(build).note,/increase the top envelope/)
+ build.vtsAllBarUpperSetup=true
+ assert.ok(valid(build))
+ assert.equal(vtsAllBarCheck(build).issue,'')
+ assert.match(assess(build,{},[]).join(' '),/top crossmember and pull-up bar/)
+ assert.match(vtsAllBarCheck(build).note,/Operating clearance remains unverified/)
+ assert.equal(vtsPackageCartUrl(build),cart)
+ build.vtsAllBar='BPAB35'
+ assert.doesNotMatch(vtsAllBarCheck(build).note,/increase the top envelope/)
+})

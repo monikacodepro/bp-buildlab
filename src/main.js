@@ -559,6 +559,19 @@ function render(){
   }
   label.append(select)
   hardware.append(label)
+  if(b.vtsAllBar==='BPAB36'&&b.name==='REP PR-5000'){
+   const setupLabel=document.createElement('label')
+   const upperSetup=document.createElement('input')
+   upperSetup.type='checkbox'
+   upperSetup.checked=b.vtsAllBarUpperSetup===true
+   upperSetup.onchange=()=>{
+    if(upperSetup.checked)b.vtsAllBarUpperSetup=true
+    else delete b.vtsAllBarUpperSetup
+    render()
+   }
+   setupLabel.append(upperSetup,' Plan upper-mounted horns and top counterweights')
+   hardware.append(setupLabel)
+  }
   const allBar=vtsAllBarCheck(b)
   if(allBar.note){
    const message=document.createElement('p')

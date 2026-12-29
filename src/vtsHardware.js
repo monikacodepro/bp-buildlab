@@ -118,7 +118,10 @@ export function vtsAllBarCheck(build){
  const sku=build.vtsAllBar
  if(build.picks?.[0]!=='vts'||build.mounts?.[0]==null||!Object.hasOwn(vtsAllBarOptions,sku))return {issue:'',note:''}
  const {label,width}=vtsAllBarOptions[sku]
- const note=label+' ('+sku+') is a planning reference. Operating clearance remains unverified.'
+ // CLR-005 identifies the upper-horn and top-counterweight arrangement on the PR-5000.
+ const topClearance=sku==='BPAB36'&&build.name==='REP PR-5000'&&build.vtsAllBarUpperSetup===true
+ const note=label+' ('+sku+') is a planning reference. Operating clearance remains unverified.'+
+  (topClearance?' Upper-mounted horns and top counterweights increase the top envelope. Verify clearance to the top crossmember and pull-up bar at maximum VTS height.':'')
  if(!width)return {issue:'The 40-inch ALL BAR is for J-hooks only and is incompatible with VTS.',note}
  const [min,max]=width
  const issues=[]
