@@ -1021,3 +1021,25 @@ test('Launch Pad side clearance uses the centered platform width and does not im
  assert.match(vtsLaunchPadCheck(build).issue,/39–43 in/)
  assert.doesNotMatch(vtsLaunchPadCheck(build).note,/nominal side clearance/)
 })
+
+test('High/Low Pulley front obstruction is separate from unverified motion clearance',async()=>{
+ const {vtsHighLowCheck}=await import('./src/vtsHardware.js')
+ const {assess}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ build.vtsHighLowUpright='clear'
+ const cart=vtsPackageCartUrl(build)
+ assert.match(vtsHighLowCheck(build).note,/25[.]16 in front projection/)
+ build.vtsHighLowFrontBlocked=true
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/obstruction was reported in the planned High[/]Low Pulley front path/)
+ assert.equal(vtsPackageCartUrl(build),cart)
+ build.vtsHighLowFrontBlocked=false
+ assert.equal(vtsHighLowCheck(build).issue,'')
+ assert.match(vtsHighLowCheck(build).note,/swivel and cable clearance remain unverified/)
+ delete build.vtsHighLowUpright
+ assert.equal(vtsHighLowCheck(build).note,'')
+})

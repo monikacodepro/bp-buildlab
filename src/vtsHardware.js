@@ -89,6 +89,12 @@ export function vtsHighLowCheck(build){
  else if(build.vtsHighLowUpright==='unverified')notes.push('Confirm that the selected upright is free of an Ares weight stack or functional trainer column.')
  if(!build.hole)notes.push('Confirm the rack has nominal 1-inch holes.')
  else if(Math.abs(build.hole-mm(1))>=.05)issues.push('The High/Low Pulley requires nominal 1-inch holes on the PR-5000.')
+ // CLR-008 documents the front projection without a validated swivel or cable envelope.
+ if(build.vtsHighLowFrontBlocked===true)
+  issues.push('An obstruction was reported in the planned High/Low Pulley front path.')
+ if(build.vtsHighLowFrontBlocked!==false)
+  notes.push('The workbook lists a 25.16 in front projection. Check for spotter arms, benches, and adjacent attachments.')
+ else notes.push('The front path is marked clear for the documented 25.16 in projection.')
  notes.push('High/Low Pulley (30008R or 30008L) is a planning reference. It links to VTS through the Middle Pulley Hex Adapter. Pulley swivel and cable clearance remain unverified.')
  return {issue:issues.join(' '),note:notes.join(' ')}
 }

@@ -666,6 +666,8 @@ function render(){
   const note=document.createElement('p')
   const holeField=needsVtsThroughHole(b)?'vtsThroughHole':needsVtsFrontHole(b)?'vtsFrontHole':null
   const confirmations=[]
+  if(b.name==='REP PR-5000'&&b.picks?.[0]==='vts'&&b.vtsHighLowUpright)
+   confirmations.push(['vtsHighLowFrontBlocked','High/Low Pulley front path','Obstruction present','Marked clear'])
   if(b.picks?.[0]==='vts'&&b.vtsDualPortHandle)
    confirmations.push(['vtsDualSmallPorts','Dual small hex ports','Available','Missing or wrong interface'])
   if(vtsPostSize(b)===3&&b.vtsBearingHandlesPlanned===true){
