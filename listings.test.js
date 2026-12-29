@@ -888,3 +888,21 @@ test('Lift Assist Direct Hang checks workbook configurations without modeling th
  assert.match(vtsLiftAssistCheck(build).note,/Exact travel loss is unverified/)
  assert.ok(!lines(build).some(row=>row.name.includes('30101')))
 })
+
+test('Hexport ISO Handles require the rear interface and exclude VTS Lite',async()=>{
+ const {vtsHexportCheck}=await import('./src/vtsHardware.js')
+ const {lines,assess}=await import('./src/checks.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHexportMount='front'
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/do not fit the front barbell latch clamp/)
+ assert.match(vtsHexportCheck(build).issue,/Select VTS weight horns/)
+ build.vtsHexportMount='rear'
+ build.vtsHardware={horns:'3000WH9'}
+ assert.equal(vtsHexportCheck(build).issue,'')
+ assert.ok(!lines(build).some(row=>row.name.includes('300071H')))
+ build.picks[0]='lite'
+ assert.match(vtsHexportCheck(build).issue,/incompatible with VTS Lite/)
+})

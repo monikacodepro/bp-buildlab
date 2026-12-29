@@ -163,6 +163,24 @@ export function vtsHardwareLines(build){
  })
 }
 // MNT-009 specifies one ISO Handle in each standard VTS trolley clamp.
+export const hexportMountOptions={
+ unverified:'Rear hex-port mounting unverified',
+ rear:'Mount in rear trolley hex ports',
+ front:'Mount in front barbell latch clamp'
+}
+// MNT-010 distinguishes the Hexport pair from the front-clamp ISO Handles.
+export function vtsHexportCheck(build){
+ const product=build.picks?.[0]
+ const mounting=build.vtsHexportMount
+ if(!['vts','lite'].includes(product)||build.mounts?.[0]==null||!Object.hasOwn(hexportMountOptions,mounting))
+  return {issue:'',note:''}
+ const note='Hexport ISO Handles (300071H) are a planning reference. Operating clearance remains unverified.'
+ if(product==='lite')return {issue:'Hexport ISO Handles are incompatible with VTS Lite.',note}
+ const issues=[]
+ if(mounting==='front')issues.push('Hexport ISO Handles require rear trolley hex ports. They do not fit the front barbell latch clamp.')
+ if(!build.vtsHardware?.horns)issues.push('Select VTS weight horns for Hexport ISO Handles plate loading.')
+ return {issue:issues.join(' '),note:note+(mounting==='unverified'?' Confirm the rear trolley hex ports are available.':'')}
+}
 export function vtsHandlesPlacementCheck(build){
  if(build.picks?.[0]!=='vts'||build.vtsHardware?.handles!=='30007')return {issue:'',note:''}
  if(build.vtsHandlesOnePerTrolley===false)
