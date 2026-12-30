@@ -115,7 +115,7 @@ export function library(read,load,resetEditor,refresh){
  $('closeLibrary').onclick=()=>dialog.close()
  function toAdmin(){
  sessionStorage.bpDraft=JSON.stringify(read())
- location.assign(sessionStorage.bpTicket?'/admin/support':'/admin')
+ location.assign(import.meta.env.BASE_URL+(sessionStorage.bpTicket?'admin/support':'admin'))
  }
  $('manage').onclick=toAdmin
  if(sessionStorage.bpDraft){

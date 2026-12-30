@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {defaults} from './src/model.js'
 import {createServer} from 'vite'
@@ -46,4 +47,33 @@ test('local HTTP customer journey with isolated storage',async t=>{
  assert.deepEqual((await api('','open',version)).build,revised)
  await api(again,'private',{...version,note:''})
  await assert.rejects(api('','open',version))
+
+ const image=readFileSync(new URL('./src/product-images/vts.jpg',import.meta.url))
+ const preset={kind:'presets',name:'Rack with photo'}
+ await api(reviewer,'configure',{...preset,build})
+ await assert.rejects(api(owner,'configure',{...preset,thumbnail:image.toString('base64')}),/Access denied/)
+ await assert.rejects(api(reviewer,'configure',{...preset,thumbnail:'cG5n'}),/valid JPEG/)
+ const updated=await api(reviewer,'configure',{...preset,thumbnail:image.toString('base64')})
+ const {thumbnail}=updated.presets[0]
+ const imageUrl=origin+'/api/preset-thumbnail/'+thumbnail
+ const response=await fetch(imageUrl)
+ assert.equal(response.headers.get('content-type'),'image/jpeg')
+ assert.deepEqual(Buffer.from(await response.arrayBuffer()),image)
+ await api(reviewer,'configure',{...preset,renameTo:'Renamed rack'})
+ await api(reviewer,'configure',{...preset,name:'Renamed rack',build:{...build,width:build.width+20}})
+ const [renamed]=(await api('','catalog')).presets
+ assert.equal(renamed.name,'Renamed rack')
+ assert.equal(renamed.thumbnail,thumbnail)
+ assert.equal(renamed.value.width,build.width+20)
+ const libraryBuild={...build,width:build.width+40,rackPreset:renamed.name}
+ const linked=await api(owner,'save',{build:libraryBuild,title:'Rack model build'})
+ assert.deepEqual((await api(owner,'open',linked)).build,libraryBuild)
+ await assert.rejects(api(visitor,'open',linked),/Access denied/)
+ await assert.rejects(api(owner,'save',{build:{...libraryBuild,rackPreset:{}},title:'Invalid preset reference'}),/Invalid build/)
+ assert.equal((await api(reviewer,'configure',{...preset,name:renamed.name,thumbnail:null})).presets[0].thumbnail,undefined)
+ assert.equal((await fetch(imageUrl)).status,404)
+ const replacement=await api(reviewer,'configure',{...preset,name:renamed.name,thumbnail:image.toString('base64')})
+ const replacementUrl=origin+'/api/preset-thumbnail/'+replacement.presets[0].thumbnail
+ await api(reviewer,'configure',{...preset,name:renamed.name,removeEntry:true})
+ assert.equal((await fetch(replacementUrl)).status,404)
 })

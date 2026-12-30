@@ -70,6 +70,34 @@ export async function loadPublished(){
  }))
  if(results.some(r=>r.status==='rejected'))throw Error('Model unavailable')
 }
+let rackModelId,rackModel,rackModelRequest=0
+export function setRackModel(id,onReady,onError){
+ if(id===rackModelId)return
+ rackModelId=id
+ const request=++rackModelRequest
+ const old=rackModel
+ rackModel=undefined
+ if(old){
+  old.frame.removeFromParent()
+  import('./webModel.js').then(({release})=>release(old.frame))
+ }
+ if(!id)return
+ import('./webModel.js').then(async({loadModel,release})=>{
+  const model=await loadModel(id,'presetModelFile')
+  if(request!==rackModelRequest){release(model);return}
+  const bounds=new T.Box3().setFromObject(model)
+  const height=bounds.max.y-bounds.min.y
+  if(!Number.isFinite(height)||height<=0){release(model);throw Error('Rack model needs visible height.')}
+  const center=bounds.getCenter(new T.Vector3())
+  const pivot=new T.Group(),orientation=new T.Group(),frame=new T.Group()
+  pivot.position.set(-center.x,-bounds.min.y,-center.z)
+  pivot.add(model)
+  orientation.add(pivot)
+  frame.add(orientation)
+  rackModel={frame,orientation,height}
+  onReady()
+ }).catch(()=>{if(request===rackModelRequest)onError()})
+}
 let part
 function mesh(geo,w,h,d,x,y,z,color){
  if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,metalness:.32,roughness:.48}))
@@ -119,9 +147,19 @@ export function draw([h,w,d,s,p,n,rear,sd=s],m,stacks,paths,options={}){
  height=h
  span=Math.max(h+.33*d,w+.65*d+10)
  const a=(w-s)/2,b=(d-sd)/2,f=n===2?0:b
+ if(rackModel){
+  const [referenceHeight,referenceWidth,referenceDepth]=options.rackReference??[h,w,d]
+  const scale=referenceHeight/rackModel.height
+  rackModel.frame.scale.set(scale*w/referenceWidth,h/rackModel.height,scale*d/referenceDepth)
+  const {yaw=0,x=0,z=0}=options.rackAlignment??{}
+  rackModel.orientation.rotation.y=T.MathUtils.degToRad(yaw)
+  rackModel.frame.position.set(x,0,z)
+  group.add(rackModel.frame)
+ }
  const holes=[]
  for(const x of [-a,a]){
  part=undefined
+ if(!rackModel){
  box(s,2,d,x,1,0,steel)
  for(const z of n===2?[0]:n===4?[-b,b]:[-b,-b+rear+sd,b]){
  box(s,h,sd,x,h/2,z,steel)
@@ -137,6 +175,7 @@ export function draw([h,w,d,s,p,n,rear,sd=s],m,stacks,paths,options={}){
  }
  }
  if(n>2)box(s,3,d,x,h-3,0,steel)
+ }
  part=0
  if(0 in m){
  box(s+2,12,sd+2,x,m[0],f,steel)
@@ -148,9 +187,11 @@ export function draw([h,w,d,s,p,n,rear,sd=s],m,stacks,paths,options={}){
  }
  }
  part=undefined
+ if(!rackModel){
  const dots=new T.InstancedMesh(disc,materials.get(black),holes.length)
  holes.forEach((mat,i)=>dots.setMatrixAt(i,mat.scale(new T.Vector3(1,(i%2?s:sd)+.05,1))))
  group.add(dots)
+ }
  const guide=options.guide
  if(guide){
   function mark(side,y,type){
@@ -167,10 +208,12 @@ export function draw([h,w,d,s,p,n,rear,sd=s],m,stacks,paths,options={}){
   }
   for(const hole of guide.holes)mark(hole.side,hole.height,1)
  }
+ if(!rackModel){
  if(n>2)for(const y of [3,h-3])box(w-s,3,sd,0,y,-b,steel)
  box(w-s,4,2,0,h-3,f,black)
  box(12,1,.2,0,h-3,f+1,lime)
  mesh(disc,1.5,w,1.5,0,h-8,f,steel).rotation.z=Math.PI/2
+ }
  part=0
  if(0 in m)mesh(disc,1.6,w,1.6,0,m[0],f+3,silver).rotation.z=Math.PI/2
  for(const [k,sign] of [-1,1].entries()){

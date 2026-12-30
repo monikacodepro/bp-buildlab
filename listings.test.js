@@ -157,12 +157,14 @@ test('VTS estimate includes the selected hook once and prices separate accessori
 })
 
 test('Shopify link contains exactly one VTS pair package for each latch option',async()=>{
- const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const {vtsPackageCartUrl,vtsPackageCheckout}=await import('./src/shopify.js')
  const build=defaults('REP PR-5000')
  build.mounts[0]=mm(40)
  build.vtsFrontHole=true
  build.picks={0:'vts'}
  assert.equal(vtsPackageCartUrl(build),null)
+ assert.match(vtsPackageCheckout(build).issue,/Choose a VTS latch hook/)
+ assert.match(vtsPackageCheckout({...build,mounts:{}}).issue,/Mount the VTS pair/)
  const variants={
   '30009S':'42077926293619','30009L':'42077932585075',
   '30010CS':'42077926326387','30010S':'42077926326387',
@@ -173,6 +175,8 @@ test('Shopify link contains exactly one VTS pair package for each latch option',
   assert.equal(vtsPackageCartUrl(build),'https://bulletprooffitnessequipment.com/cart/'+id+':1')
  }
  assert.equal(vtsPackageCartUrl({...build,width:mm(44)}),null)
+ assert.match(vtsPackageCheckout({...build,width:mm(44)}).issue,/43 in inside width/)
+ assert.match(vtsPackageCheckout({...build,vtsFrontHole:false,vtsHardware:{latch:'30009S'}}).issue,/front-facing holes/)
  assert.equal(vtsPackageCartUrl({...build,picks:{0:'lite'}}),null)
 })
 
@@ -217,7 +221,7 @@ test('small VTS pairs keep each size-specific variant mapping',async()=>{
 })
 
 test('Shopify cart includes selected 3×3 accessories with package quantities',async()=>{
- const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const {vtsPackageCartUrl,vtsPackageCheckoutItems}=await import('./src/shopify.js')
  const build=defaults('REP PR-5000')
  build.mounts[0]=mm(40)
  build.vtsFrontHole=true
@@ -226,6 +230,7 @@ test('Shopify cart includes selected 3×3 accessories with package quantities',a
  const cart='https://bulletprooffitnessequipment.com/cart/'
  assert.equal(vtsPackageCartUrl(build),cart+
   '42077926293619:1,42231322476659:1,41169896669299:1,42935883694195:2,42935775395955:2')
+ assert.deepEqual(vtsPackageCheckoutItems(build).at(-1),{id:'42935775395955',quantity:2,labels:['Shock Absorber']})
  build.vtsHardware.horns='3000WH12'
  build.vtsHardware.perch='3000VTSD'
  assert.equal(vtsPackageCartUrl(build),cart+
@@ -1089,4 +1094,25 @@ test('Launch Pad swing obstruction remains separate from nominal side clearance 
  build.vtsLaunchSwingBlocked=false
  assert.equal(vtsLaunchPadCheck(build).issue,'')
  assert.match(vtsLaunchPadCheck(build).note,/Operating clearance.*unverified/)
+})
+
+test('Lift Assist flags planned full-height travel without estimating the travel loss',async()=>{
+ const {vtsLiftAssistCheck}=await import('./src/vtsHardware.js')
+ const {assess}=await import('./src/checks.js')
+ const {vtsPackageCartUrl}=await import('./src/shopify.js')
+ const build=defaults('REP PR-5000')
+ build.mounts[0]=mm(40)
+ build.picks={0:'vts'}
+ build.vtsHardware={latch:'30009S'}
+ build.vtsLiftAssist='30100'
+ const cart=vtsPackageCartUrl(build)
+ build.vtsLiftAssistNeedsTop=true
+ assert.ok(valid(build))
+ assert.match(assess(build,{},[]).join(' '),/requires full upright height/)
+ assert.equal(vtsPackageCartUrl(build),cart)
+ build.vtsLiftAssistNeedsTop=false
+ assert.equal(vtsLiftAssistCheck(build).issue,'')
+ assert.match(vtsLiftAssistCheck(build).note,/Exact travel loss is unverified/)
+ delete build.vtsLiftAssist
+ assert.equal(vtsLiftAssistCheck(build).issue,'')
 })

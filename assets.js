@@ -4,7 +4,7 @@ export const maxBytes=50*1024*1024
 function check(ok,message='Access denied'){
  if(!ok)throw Error(message)
 }
-function validateGLB(bytes){
+export function validateGLB(bytes){
  const error='Use a self-contained GLB 2.0 with embedded geometry and textures.'
  check(bytes.length>=32&&bytes.toString('ascii',0,4)==='glTF'&&bytes.readUInt32LE(4)===2&&bytes.readUInt32LE(8)===bytes.length&&bytes.readUInt32LE(16)===0x4e4f534a,error)
  const end=20+bytes.readUInt32LE(12)

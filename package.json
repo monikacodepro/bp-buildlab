@@ -7,7 +7,10 @@
     "build": "vite build",
     "demo": "node demo.js",
     "demo:build": "node demo.js --build-only",
-    "pages:build": "node demo.js --pages"
+    "pages:build": "node demo.js --pages",
+    "cpanel:build": "vite build --mode hosted --base /bp-buildlab/",
+    "cpanel:package": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/package-cpanel.ps1",
+    "cpanel:package:frontend": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/package-cpanel.ps1 -FrontendOnly"
   },
   "dependencies": {
     "three": "^0.187.0",

@@ -49,3 +49,8 @@
 .office #actions input{width:48%}
 .office #fileStatus{color:#60480a}
 @media(max-width:960px){.office .modelGrid{grid-template-columns:1fr}}
+
+.rackPresetThumbnail{display:block;width:120px;height:80px;object-fit:contain;margin:8px 0;border:1px solid #ddd;border-radius:6px}
+
+.rackDimensions{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;row-gap:4px;max-width:340px;margin:8px 0 12px}
+.rackDimensions dd{margin:0;font-variant-numeric:tabular-nums}

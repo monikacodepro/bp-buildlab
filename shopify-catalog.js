@@ -46,3 +46,8 @@ export async function findShopifyVariants({query='',after=null},env=process.env,
    title:variant.product.title,active:variant.product.status==='ACTIVE'}]
  }),next:pageInfo.hasNextPage?pageInfo.endCursor:null}
 }
+
+export async function checkShopifyConnection(env=process.env,fetcher=fetch){
+ const {connected}=await findShopifyVariants({},env,fetcher)
+ return {connected}
+}

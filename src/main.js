@@ -1,3 +1,4 @@
+import {downloadFile} from './download.js'
 import {vtsHardware,vtsHardwareLines,vtsPostSize,vtsHardwareNotice,vtsPerchNotice,vtsHandlesNotice,excludedVtsBars,vtsBarIssue,needsVtsThroughHole,needsVtsFrontHole,vtsTopAccessIssue,hitchPinSizes,hitchPinSizeLabel,vtsHornLoadingNotice,vtsHornSideClearanceNotice,vtsHornPortCheck,vtsLiteAccessoryNotice,vtsPerchExclusion,vtsAresOptions,vtsAresCheck,needsVtsLowerAccess,vtsFeatherBarCheck,vtsAllBarOptions,vtsAllBarCheck,launchPadHooks,vtsLaunchPadCheck,highLowUprightOptions,vtsHighLowCheck,liftAssistOptions,vtsLiftAssistCheck,hexportMountOptions,vtsHexportCheck,vtsBearingHandlesCheck,vtsSwivelHandleCheck,vtsDualPortHandleOptions,vtsDualPortHandleCheck,vtsRearAttachmentOptions,vtsRearAttachmentNotice} from './vtsHardware.js'
 import {productPanel} from './productPanel.js'
 import {estimate} from './listings.js'
@@ -14,9 +15,10 @@ import {library} from './library'
 let clearVersion
 import {routes,cableReport,motionCheck} from './routes'
 import {inch,mm,presets,parts,defaults,snap,postDepth} from './model'
-import {draw,view,enableDrag,loadPublished} from './scene'
+import {draw,view,enableDrag,loadPublished,setRackModel} from './scene'
 const el=id=>document.getElementById(id)
 const custom='Custom rack',key='bp-foundation-v1'
+let selectedPreset,catalogReady=false
 let b,unit=localStorage.bpUnit==='Millimeters'?1:inch
 const fmt=v=>Number((v/unit).toFixed(3))
 function button(label,active,click){
@@ -28,6 +30,7 @@ function button(label,active,click){
  return node
 }
 function choose(name){
+ selectedPreset=undefined
  focusId=undefined
  clearVersion?.()
  b=defaults(name)
@@ -60,7 +63,7 @@ let workout,exerciseBuild,once=false,reps=0
 const past=[],future=[]
 let last,restoring=false,dragging=false
 function record(){
- const current=JSON.stringify({build:b,id:workout?.id,requested,drive:el('drive').value,tempo:el('tempo').value})
+ const current=JSON.stringify({build:b,selectedPreset,id:workout?.id,requested,drive:el('drive').value,tempo:el('tempo').value})
  if(last&&last!==current&&!restoring&&!dragging){
  past.push(last)
  if(past.length>80)past.shift()
@@ -75,6 +78,7 @@ function step(from,to){
  to.push(last)
  const state=JSON.parse(from.pop())
  b=state.build
+ selectedPreset=state.selectedPreset
  requested=state.requested
  el('drive').value=state.drive
  el('tempo').value=state.tempo
@@ -224,18 +228,25 @@ el('cart').onclick=()=>{
  if(rearAttachment)csvRows.push(['VTS rear attachment clearance note: '+rearAttachment,'','','',''])
  if(hardwareNotice)csvRows.push(['VTS hardware note: '+hardwareNotice,'','','',''])
  const csv=csvRows.map(row=>row.map(quote).join(',')).join('\r\n')
- downloadBuildFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
+ downloadFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),'BP-BuildLab-parts.csv')
 }
 el('exportBuild').onclick=()=>{
- const file=new Blob([JSON.stringify({build:b,estimate:estimate(b,catalog.listings),cables:cableReport(routes(b,bounds,0,catalog.rules),motion),items:products(b),fit:assess(b,catalog.rules,conflicts),conflicts,availability:'Local mappings only · Shopify offline'},null,2)],{type:'application/json'})
- downloadBuildFile(file,'BP-BuildLab.json')
-}
-function downloadBuildFile(file,filename){
- const a=document.createElement('a')
- a.href=URL.createObjectURL(file)
- a.download=filename
- a.click()
- setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ const {items,issue}=vtsPackageCheckout(b,catalog.listings,catalog.checkout)
+ const report={
+  build:b,
+  estimate:estimate(b,catalog.listings),
+  cables:cableReport(routes(b,bounds,0,catalog.rules),motion),
+  items:products(b),
+  fit:assess(b,catalog.rules,conflicts),
+  conflicts,
+  availability:'Local mappings only · Shopify offline',
+  vtsCheckout:{
+   status:items.length?'mapped':issue?'blocked':'not-selected',
+   items,
+   blocker:issue||null
+  }
+ }
+ downloadFile(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),'BP-BuildLab.json')
 }
 let focusId,guide,signature,feedback=''
 const note=el('guideNote'),normalNote=note.textContent
@@ -321,10 +332,17 @@ el('diameter').onchange=e=>{
  if(input.value&&input.checkValidity())b.cableDiameter=Math.max(1,Number((+input.value*unit).toFixed(3)))
  render()
 }
+function rackDimensions(build){
+ const {h,width,front,posts,rear,s}=build
+ const depth=postDepth(build)
+ const length=front+(posts===6?rear+3*depth:posts===4?2*depth:0)
+ return [h/inch,(width+2*s)/inch,length/inch,s/inch,build.pitch/inch,posts,rear/inch,depth/inch]
+}
 function paintBuild(m,preview,progress=0,exercise=null){
  cablePanel(preview,progress,!!exercise)
  const inches=v=>v/inch
- draw([inches(b.h),inches(b.width+2*b.s),inches(b.front+(b.posts===6?b.rear+3*postDepth(b):b.posts===4?2*postDepth(b):0)),inches(b.s),inches(b.pitch),b.posts,inches(b.rear),inches(postDepth(b))],Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths,{exercise,trail:exercise&&workout?{mode:b.route,vertical:b.route==='lat',distance:inches(Math.min(requested,plan.max))}:null,cableDiameter:preview.diameter,guide:!exercise&&!progress&&focusId!=null?guide:null,hits:!exercise&&el('highlight').checked?conflicts:[],swing:(b.swing||0)*progress,plate:inches(b.plate||0),thickness:inches(b.thickness||0)})
+ const preset=selectedPreset&&catalog.presets.find(item=>item.name===selectedPreset)
+ draw(rackDimensions(b),Object.fromEntries(Object.entries(m).map(([i,v])=>[i,inches(v)])),b.stacks,preview.paths,{rackReference:preset?.rackModel&&rackDimensions(preset.value),rackAlignment:preset?.rackModel?.alignment,exercise,trail:exercise&&workout?{mode:b.route,vertical:b.route==='lat',distance:inches(Math.min(requested,plan.max))}:null,cableDiameter:preview.diameter,guide:!exercise&&!progress&&focusId!=null?guide:null,hits:!exercise&&el('highlight').checked?conflicts:[],swing:(b.swing||0)*progress,plate:inches(b.plate||0),thickness:inches(b.thickness||0)})
 }
 const widthWarning=el('vtsWidthWarning')
 function updateWidthWarning(width){
@@ -349,15 +367,35 @@ function render(){
    reference.textContent='Published Rogue cable travel · '+travelByStack.join(' / ')+' (reference only)'
   }
  }
- el('title').textContent=b.name
+ const savedPreset=selectedPreset&&catalog.presets.find(item=>item.name===selectedPreset)
+ if(catalogReady&&!savedPreset)selectedPreset=undefined
+ if(import.meta.env.MODE!=='demo')setRackModel(savedPreset?.rackModel?.id,render,()=>{
+  el('notice').textContent='Rack model could not load. Showing the dimension-based rack.'
+ })
+ el('title').textContent=selectedPreset&&b.name!==custom?selectedPreset+' · '+b.name:selectedPreset??b.name
  el('size').textContent=fmt(b.h)+' '+u+' upright · '+fmt(b.width)+' '+u+' inside · '+b.posts+' posts'
- el('presets').replaceChildren(...[...Object.keys(presets),custom].map((n,i)=>illustrate(button(n,n===b.name,()=>choose(n)),i)))
- el('localPresets').replaceChildren(...catalog.presets.map(item=>button('Local · '+item.name,false,()=>{
- clearVersion?.()
- b=structuredClone(item.value)
- render()
- view('home')
- })))
+ el('presets').replaceChildren(...[...Object.keys(presets),custom].map((n,i)=>illustrate(button(n,!selectedPreset&&n===b.name,()=>choose(n)),i)))
+ const localPresets=el('localPresets')
+ localPresets.replaceChildren(...catalog.presets.map(item=>{
+  const presetButton=button('Local · '+item.name,item.name===selectedPreset,()=>{
+   focusId=undefined
+   clearVersion?.()
+   b=structuredClone(item.value)
+   selectedPreset=item.name
+   render()
+   view('home')
+   localPresets.querySelector('[aria-pressed="true"]')?.focus()
+  })
+  if(import.meta.env.MODE!=='demo'&&item.thumbnail){
+   const image=document.createElement('img')
+   image.className='rackPresetThumbnail'
+   image.src=import.meta.env.BASE_URL+'api/preset-thumbnail/'+item.thumbnail
+   image.alt=''
+   image.loading='lazy'
+   presetButton.prepend(image)
+  }
+  return presetButton
+ }))
  el('units').replaceChildren(...[inch,1].map(v=>button(v===1?'Millimeters':'Inches',unit===v,()=>{unit=v;render()})))
  const fields=el('fields')
  fields.replaceChildren()
@@ -689,6 +727,8 @@ function render(){
   const note=document.createElement('p')
   const holeField=needsVtsThroughHole(b)?'vtsThroughHole':needsVtsFrontHole(b)?'vtsFrontHole':null
   const confirmations=[]
+  if(b.name==='REP PR-5000'&&b.picks?.[0]==='vts'&&b.vtsLiftAssist)
+   confirmations.push(['vtsLiftAssistNeedsTop','Lift Assist full-height travel','Full upright height required','Full upright height not required'])
   if(b.name==='REP PR-5000'&&b.picks?.[0]==='vts'&&b.vtsHighLowUpright)
    confirmations.push(['vtsHighLowFrontBlocked','High/Low Pulley front path','Obstruction present','Marked clear'])
   if(b.picks?.[0]==='vts'&&b.vtsDualPortHandle)
@@ -873,9 +913,27 @@ function render(){
  if(workout&&focusId==null)poseRep(0)
  el('notice').textContent=''
 }
-el('save').onclick=()=>{localStorage.setItem(key,JSON.stringify(b));el('restore').disabled=false;el('notice').textContent='Saved on this device'}
+el('save').onclick=()=>{
+ try{
+  localStorage.setItem(key,JSON.stringify({version:1,build:b,preset:selectedPreset}))
+  el('restore').disabled=false
+  el('notice').textContent='Saved on this device'
+ }catch{el('notice').textContent='Could not save this build on this device.'}
+}
 el('restore').disabled=!localStorage.getItem(key)
-el('restore').onclick=()=>{clearVersion();b=JSON.parse(localStorage.getItem(key));render();view('home')}
+el('restore').onclick=()=>{
+ let saved
+ try{saved=JSON.parse(localStorage.getItem(key))}
+ catch{el('notice').textContent='The saved build could not be read.';return}
+ const build=saved?.version===1?saved.build:saved
+ if(!valid(build)){el('notice').textContent='The saved build could not be read.';return}
+ clearVersion()
+ focusId=undefined
+ selectedPreset=saved?.version===1&&typeof saved.preset==='string'?saved.preset:undefined
+ b=build
+ render()
+ view('home')
+}
 el('reset').onclick=()=>choose(Object.keys(presets)[0])
 for(const id of ['front','home','minus','plus'])el(id).onclick=()=>view(id)
 el('route').onchange=e=>{b.route=e.target.value;render()}
@@ -1094,7 +1152,14 @@ enableDrag(i=>b.mounts[i]/inch,(i,v)=>{
 
 if(import.meta.env.MODE==='demo'){
  clearVersion=()=>{}
-}else clearVersion=library(()=>b,value=>{b=value;render();view('home')},()=>{
+}else clearVersion=library(
+ ()=>selectedPreset?{...b,rackPreset:selectedPreset}:b,
+ ({rackPreset,...build})=>{
+  selectedPreset=rackPreset
+  b=build
+  render()
+  view('home')
+ },()=>{
  past.length=future.length=0
  last=undefined
  dragging=false
@@ -1102,7 +1167,7 @@ if(import.meta.env.MODE==='demo'){
 },render)
 
 
-import {cartUI,products,updateVtsCheckout} from './shopify'
+import {cartUI,products,updateVtsCheckout,vtsPackageCheckout} from './shopify'
 import {valid} from './validate'
 cartUI(()=>b,()=>catalog.listings)
 const sharePrefix='#config-v1='
@@ -1138,6 +1203,7 @@ function openSharedConfig(){
   if(!valid(build))throw Error()
   clearVersion()
   focusId=undefined
+  selectedPreset=undefined
   b=build
   render()
   view('home')
@@ -1156,6 +1222,7 @@ if(import.meta.env.MODE!=='demo')el('upload').onchange=async e=>{
  const {build}=JSON.parse(await file.text())
  if(!valid(build))throw Error()
  clearVersion()
+ selectedPreset=undefined
  b=build
  render()
  view('home')
@@ -1180,10 +1247,66 @@ if(import.meta.env.MODE!=='demo'){
   poseRep(stroke(phase))
   if(resume)play.click()
  }
- import('./api.js').then(({api})=>api('catalog')).then(data=>{
-  applyCatalog(data)
-  refreshModels()
- }).catch(()=>{el('notice').textContent='Local settings unavailable. Using the bundled catalog.'})
+ let pendingCatalog
+ function refreshCatalog(){
+  if(!pendingCatalog){
+   pendingCatalog=import('./api.js').then(({api})=>api('catalog')).then(data=>{
+    applyCatalog(data)
+    catalogReady=true
+    refreshModels()
+   }).finally(()=>{pendingCatalog=null})
+  }
+  return pendingCatalog
+ }
+ refreshCatalog().catch(()=>{el('notice').textContent='Local settings unavailable. Using the bundled catalog.'})
+ const checkoutRefresh=el('refreshVtsCheckout')
+ const checkoutRefreshStatus=el('vtsCheckoutRefreshStatus')
+ checkoutRefresh.hidden=checkoutRefreshStatus.hidden=false
+ checkoutRefresh.onclick=async()=>{
+  checkoutRefresh.disabled=true
+  checkoutRefreshStatus.textContent='Refreshing checkout preview...'
+  try{
+   const previous=el('vtsCheckoutLink').getAttribute('href')
+   await refreshCatalog()
+   const current=el('vtsCheckoutLink').getAttribute('href')
+   checkoutRefreshStatus.textContent=current===previous
+    ?'Checkout preview checked against the latest saved mappings.'
+    :'Checkout preview updated. Review the current items before opening Shopify.'
+  }catch{
+   checkoutRefreshStatus.textContent='Could not refresh checkout. The preview may be out of date.'
+  }finally{checkoutRefresh.disabled=false}
+ }
+ const checkoutLink=el('vtsCheckoutLink')
+ let checkingCheckout=false
+ checkoutLink.onclick=async event=>{
+  event.preventDefault()
+  if(checkingCheckout)return
+  const reviewedUrl=checkoutLink.getAttribute('href')
+  if(!reviewedUrl)return
+  checkingCheckout=true
+  checkoutRefreshStatus.textContent='Checking the latest checkout mappings...'
+  let checkoutTab
+  try{
+   // Reserve the tab during the click so navigation can follow the async check.
+   checkoutTab=window.open('about:blank','_blank')
+   if(checkoutTab)checkoutTab.opener=null
+   await refreshCatalog()
+   if(checkoutLink.getAttribute('href')!==reviewedUrl){
+    checkoutTab?.close()
+    checkoutRefreshStatus.textContent='Checkout items changed. Review the updated preview before opening Shopify.'
+    return
+   }
+   if(!checkoutTab||checkoutTab.closed){
+    checkoutRefreshStatus.textContent='The checkout tab was blocked or closed. Allow pop-ups and try again.'
+    return
+   }
+   checkoutTab.location.replace(reviewedUrl)
+   checkoutRefreshStatus.textContent='Checkout mappings checked.'
+  }catch{
+   checkoutTab?.close()
+   checkoutRefreshStatus.textContent='Could not verify the latest checkout mappings. Try again before opening Shopify.'
+  }finally{checkingCheckout=false}
+ }
  loadPublished().then(refreshModels).catch(()=>{
   refreshModels()
   el('notice').textContent='Some models could not load. Showing placeholders where needed.'

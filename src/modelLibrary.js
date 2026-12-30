@@ -139,7 +139,7 @@ export async function modelLibrary(content){
   const file=$('asset').files[0]
   if(!file||!file.size||file.size>50*1024*1024)throw Error('Select a nonempty file up to 50 MB.')
   message('Uploading…')
-  const result=await fetch('/api/upload',{method:'POST',headers:{Authorization:sessionStorage.bpToken||'','X-Name':encodeURIComponent(file.name),'X-Slot':$('assign').value},body:file})
+  const result=await fetch(import.meta.env.BASE_URL+'api/upload',{method:'POST',headers:{Authorization:sessionStorage.bpToken||'','X-Name':encodeURIComponent(file.name),'X-Slot':$('assign').value},body:file})
   const response=await result.json()
   if(!result.ok)throw Error(response.error)
   $('asset').value=''

@@ -56,7 +56,7 @@ em{font:700 12px Arial;margin-left:auto;border-radius:12px;background:#edf1f3;pa
 #presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #presets button{position:relative;flex-direction:column;gap:5px;justify-content:flex-start;font-size:12px;line-height:1.3;padding:10px 4px 12px;background:#fafbfc}
 #presets button:before,#parts button:not(.holes):before{content:'';display:block;width:100%;height:78px;background:var(--thumb) center/contain no-repeat}
-#presets .active,#parts button.active{border-color:#242b2d;background:#f5fbe9;box-shadow:inset 0 0 0 1px #242b2d}
+#presets .active,#localPresets .active,#parts button.active{border-color:#242b2d;background:#f5fbe9;box-shadow:inset 0 0 0 1px #242b2d}
 #presets .active:after,#parts .active:after{content:'✓';background:#202728;color:var(--acid);border-radius:50%;width:18px;height:18px;font:700 12px/18px Arial;text-align:center}
 #presets .active:after{position:absolute;right:6px;top:6px}
 #localPresets button{margin-top:8px;width:100%}
@@ -303,3 +303,5 @@ dialog{width:min(620px,95vw);border:none;border-radius:14px;padding:24px;color:#
 @media(max-width:690px){.searchRow input{font-size:16px}.productCard img{max-width:110px}}
 
 #hornLoadingNotice[data-warning="true"]{color:#8a2716;background:#fff1ed;border-left:3px solid #d03f27;border-radius:6px;padding:8px 10px;font-weight:650}
+
+#localPresets .rackPresetThumbnail{width:64px;height:48px;object-fit:contain;flex:none;border-radius:4px}

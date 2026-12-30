@@ -87,10 +87,13 @@ export function vtsLiftAssistCheck(build){
  const hardware=build.vtsHardware??{}
  const hasHornsOrHandles=!!(hardware.horns||hardware.handles)
  const recommended=hasHornsOrHandles?'30101':'30100'
- const issue=sku===recommended?'':'The workbook lists '+liftAssistOptions[recommended]+' ('+recommended+
-  ') for '+(hasHornsOrHandles?'VTS with horns or handles.':'bare VTS.')
+ const issues=[]
+ if(sku!==recommended)issues.push('The workbook lists '+liftAssistOptions[recommended]+' ('+recommended+
+  ') for '+(hasHornsOrHandles?'VTS with horns or handles.':'bare VTS.'))
+ if(build.vtsLiftAssistNeedsTop===true)
+  issues.push('The planned movement requires full upright height, which Lift Assist Direct Hang prevents.')
  const note='Lift Assist Direct Hang ('+sku+') is a planning reference. Confirm top crossmember pin fit. Direct Hang prevents the trolley from reaching the top of the upright. Exact travel loss is unverified.'
- return {issue,note}
+ return {issue:issues.join(' '),note}
 }
 export const highLowUprightOptions={
  unverified:'Ares column on selected upright unverified',

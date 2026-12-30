@@ -1,17 +1,17 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-export async function fileBytes(id){
- const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:sessionStorage.bpToken||''},body:JSON.stringify({action:'modelFile',id})})
+export async function fileBytes(id,action='modelFile'){
+ const response=await fetch(import.meta.env.BASE_URL+'api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:sessionStorage.bpToken||''},body:JSON.stringify({action,id})})
  if(!response.ok)throw Error('File unavailable. Refresh the library.')
  return response.arrayBuffer()
 }
-export async function loadModel(id){
+export async function loadModel(id,action){
  const manager=new T.LoadingManager()
  manager.setURLModifier(url=>{
   if(!url.startsWith('blob:'))throw Error('External resources are unsupported.')
   return url
  })
- const {scene}=await new GLTFLoader(manager).parseAsync(await fileBytes(id),'')
+ const {scene}=await new GLTFLoader(manager).parseAsync(await fileBytes(id,action),'')
  const bounds=new T.Box3().setFromObject(scene)
  if(bounds.isEmpty()||!Number.isFinite(bounds.max.length())||!bounds.getSize(new T.Vector3()).length())throw Error('No visible geometry.')
  scene.traverse(child=>{if(child.isMesh)child.castShadow=true})

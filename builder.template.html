@@ -77,7 +77,10 @@
 <label class="highlightToggle"><input id="highlight" type="checkbox" checked> Show conflict boxes</label><div id="finding" role="status"></div><div class="summary"><h3>Build summary</h3><div id="items"></div><p id="status" role="status"></p>
 <button id="addLocal">Add build to local cart</button><button id="viewLocal">View local cart <em id="basketCount"></em></button><button id="cart">Download parts list (CSV)</button><button id="exportBuild">Export build (JSON)</button><div id="vtsCheckout" hidden>
 <a id="vtsCheckoutLink" target="_blank" rel="noopener noreferrer" hidden>Open VTS package in Shopify</a>
-<p id="vtsCheckoutStatus"></p>
+<p id="vtsCheckoutStatus" role="status"></p>
+<button id="refreshVtsCheckout" type="button" hidden>Refresh checkout preview</button>
+<p id="vtsCheckoutRefreshStatus" role="status" hidden></p>
+<details id="vtsCheckoutPreview" hidden><summary>Preview Shopify items</summary><ul id="vtsCheckoutRows"></ul></details>
 </div></div></div>
 <div id="dock"><button id="backStep" aria-label="Previous step"></button><button id="nextStep">Add attachments</button></div>
 </aside>

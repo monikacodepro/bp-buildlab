@@ -58,6 +58,18 @@ export function checkoutVariantId(name,overrides=[]){
  if(!mapping)return null
  return overrides.find(item=>item.name===name)?.value.id??mapping.id
 }
+export function checkoutBackupEntries(backup){
+ if(backup?.version!==1||!Array.isArray(backup.overrides)||backup.overrides.length>checkoutMappings.length)
+  throw Error('Choose a version 1 BuildLab checkout backup.')
+ const names=new Set()
+ return backup.overrides.map(entry=>{
+  const {name,id}=entry??{}
+  if(!checkoutMappings.some(item=>item.name===name)||names.has(name)||typeof id!=='string'||!/^[1-9][0-9]{0,19}$/.test(id))
+   throw Error('The backup contains an invalid or repeated checkout mapping.')
+  names.add(name)
+  return {name,id}
+ })
+}
 function vtsAccessoryIssue(build){
  if(build.picks?.[0]!=='vts')return ''
  const {handles,horns,latch}=build.vtsHardware??{}
@@ -71,34 +83,62 @@ function vtsAccessoryIssue(build){
   return 'For ISO Handles, choose VTS weight horns and a 28–30 mm latch pair in Parts.'
  return ''
 }
-export function vtsPackageCartUrl(build,settings,overrides){
+export function vtsPackageCheckout(build,settings,overrides){
  const size=build.picks?.[0]
- const id=vtsVariantId(size,build.vtsHardware?.latch,overrides)
- if(!id||!Object.hasOwn(build.mounts,0))return null
+ if(!Object.hasOwn(packageSizes,size))return {items:[],issue:''}
+ if(!Object.hasOwn(build.mounts,0))return {items:[],issue:'Mount the VTS pair in Parts to continue.'}
  const listing=inventory(settings).find(item=>item.id===size)
- if(fitProduct(listing,build)||vtsAccessoryIssue(build))return null
- const quantities=new Map([[id,1]])
+ const fitIssue=fitProduct(listing,build)
+ if(fitIssue)return {items:[],issue:fitIssue}
+ const id=vtsVariantId(size,build.vtsHardware?.latch,overrides)
+ if(!id)return {items:[],issue:'Choose a VTS latch hook option in Parts to continue.'}
+ const issue=vtsAccessoryIssue(build)
+ if(issue)return {items:[],issue}
+ const items=new Map([[id,{id,quantity:1,labels:[packageSizes[size]+' VTS pair with hooks']}]])
  for(const part of vtsHardwareLines(build)){
   const sku=part.split(' · ').at(-1)
   if(!Object.hasOwn(vtsAccessoryVariants,sku))continue
   const accessoryId=checkoutVariantId(sku,overrides)
-  quantities.set(accessoryId,(quantities.get(accessoryId)??0)+1)
+  const label=accessoryNames[sku]
+  const item=items.get(accessoryId)
+  if(item){
+   item.quantity++
+   if(!item.labels.includes(label))item.labels.push(label)
+  }else items.set(accessoryId,{id:accessoryId,quantity:1,labels:[label]})
  }
- const items=Array.from(quantities,([variant,quantity])=>variant+':'+quantity)
- return 'https://bulletprooffitnessequipment.com/cart/'+items.join(',')
+ return {items:[...items.values()],issue:''}
+}
+export function vtsPackageCheckoutItems(build,settings,overrides){
+ return vtsPackageCheckout(build,settings,overrides).items
+}
+function packageCartUrl(items){
+ if(!items.length)return null
+ return 'https://bulletprooffitnessequipment.com/cart/'+items.map(({id,quantity})=>id+':'+quantity).join(',')
+}
+export function vtsPackageCartUrl(build,settings,overrides){
+ return packageCartUrl(vtsPackageCheckoutItems(build,settings,overrides))
 }
 export function updateVtsCheckout(build,settings,overrides){
  const section=document.getElementById('vtsCheckout')
  const link=document.getElementById('vtsCheckoutLink')
  const status=document.getElementById('vtsCheckoutStatus')
+ const preview=document.getElementById('vtsCheckoutPreview')
+ const rows=document.getElementById('vtsCheckoutRows')
  section.hidden=!['vts','vts22','vts23'].includes(build.picks?.[0])
- const url=vtsPackageCartUrl(build,settings,overrides)
- link.hidden=!url
+ const {items,issue}=vtsPackageCheckout(build,settings,overrides)
+ const url=packageCartUrl(items)
+ link.hidden=preview.hidden=!url
  if(url)link.href=url
  else link.removeAttribute('href')
- status.textContent=url?
+ rows.replaceChildren(...items.map(({id,quantity,labels})=>{
+  const row=document.createElement('li')
+  row.textContent=quantity+' × '+labels.join(' / ')+' · Variant '+id
+  return row
+ }))
+ const message=url?
   'Includes the selected VTS pair, bundled hooks, and selected VTS accessories. The rack, separate hitch pins, and other attachments are excluded.':
-  (vtsAccessoryIssue(build)||'Choose a latch pair and resolve any VTS mounting incompatibility to open the Shopify cart.')
+  issue
+ if(status.textContent!==message)status.textContent=message
 }
 export function cartUI(read,settings=()=>[]){
  const el=id=>document.getElementById(id)
